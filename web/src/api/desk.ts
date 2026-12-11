@@ -1,24 +1,23 @@
 const SESSION_KEY = 'hotel-desk-actor'
 
 import {
+  ApiError,
   clearSessionToken,
-  fetchActors,
-  postHandoff,
-  type ChatTurn,
   fetchDesk,
-  fetchSession,
+  postHandoff,
   postGuestRequest as postGuestRequestV1,
   postReassign as postReassignV1,
-  postSession,
   postTicketAction,
-  deleteSession as deleteSessionV1,
+  type ChatTurn,
   type V1Desk,
   type V1Ticket,
 } from '@/api/v1'
-
-function storeActor(actor: ActorOption) {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(actor))
-}
+import {
+  fetchMe,
+  logout as authLogout,
+  type AuthActor,
+  type MeResult,
+} from '@/api/auth'
 
 export function clearStoredActor() {
   sessionStorage.removeItem(SESSION_KEY)
@@ -87,44 +86,35 @@ function mapV1Desk(desk: V1Desk, actors: ActorOption[]): DeskPage {
   }
 }
 
-function actorsToOptions(list: { id: string; name: string; role: string }[]): ActorOption[] {
-  return list.map((a) => ({
-    id: a.id,
-    name: a.name,
-    role: (a.role === 'guest' || a.role === 'manager' ? a.role : 'staff') as ActorOption['role'],
-  }))
+function toActorOption(actor: AuthActor): ActorOption {
+  return { id: actor.id, name: actor.name, role: actor.role }
 }
 
+/** 会话身份来自 /auth/me；账号列表接口不再参与前端登录。 */
 export async function loadDesk(query = ''): Promise<DeskPage> {
   const receipt = query.match(/receipt=([^&]+)/)?.[1]
-  const [actorList, session] = await Promise.all([fetchActors(), fetchSession()])
-  const actors = actorsToOptions(actorList)
-  if (!session.actor) {
-    return { actors, tickets: [] }
-  }
+  const me = await fetchMe().catch((e: unknown): MeResult | null => {
+    if (e instanceof ApiError && e.status === 401) return null
+    throw e
+  })
+  if (!me?.actor) return { actors: [], tickets: [] }
+  // actors 只含当前登录身份，不再拉取全量账号列表。
+  const actors = [toActorOption(me.actor)]
   const desk = await fetchDesk(receipt)
   return mapV1Desk(desk, actors)
 }
 
 export async function logoutSession(): Promise<void> {
-  await deleteSessionV1()
-  clearStoredActor()
-}
-
-export async function switchActor(actorId: string, hint?: ActorOption): Promise<DeskPage> {
-  const actor = await postSession(actorId)
-  const page = await loadDesk()
-  if (page.actor?.id !== actor.id) {
-    throw new Error(`无法以「${hint?.name || actorId}」登录，请重试`)
+  try {
+    await authLogout()
+  } finally {
+    clearStoredActor()
   }
-  storeActor(page.actor)
-  return page
 }
 
 export async function submitGuestRequest(key: string, message: string): Promise<DeskPage> {
-  const actors = actorsToOptions(await fetchActors())
   const desk = await postGuestRequestV1(key, message)
-  return mapV1Desk(desk, actors)
+  return mapV1Desk(desk, [])
 }
 
 export async function transferInquiry(key: string, actors: ActorOption[]): Promise<DeskPage> {
@@ -132,15 +122,13 @@ export async function transferInquiry(key: string, actors: ActorOption[]): Promi
 }
 
 export async function ticketAction(ticketId: string, action: string, note = ''): Promise<DeskPage> {
-  const actors = actorsToOptions(await fetchActors())
   const desk = await postTicketAction(ticketId, action, note)
-  return mapV1Desk(desk, actors)
+  return mapV1Desk(desk, [])
 }
 
 export async function reassignTicket(ticketId: string, dept: string, note: string): Promise<DeskPage> {
-  const actors = actorsToOptions(await fetchActors())
   const desk = await postReassignV1(ticketId, dept, note)
-  return mapV1Desk(desk, actors)
+  return mapV1Desk(desk, [])
 }
 
 export const DEPT_OPTIONS = [

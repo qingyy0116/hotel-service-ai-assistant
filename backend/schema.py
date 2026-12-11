@@ -1,8 +1,21 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
 class SwitchIn(BaseModel):
     actor: str
+
+
+class LoginIn(BaseModel):
+    account: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=1, max_length=256)
+    portal: Literal["guest", "admin"] = "guest"
+
+
+class PasswordIn(BaseModel):
+    old_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=8, max_length=256)
 
 
 class GuestRequestIn(BaseModel):

@@ -1,0 +1,4 @@
+# 可选：本地语音识别（体积大、编译依赖多，生产用 --rules-only 时不需要）
+# 仅在需要启用本地 ASR 时安装：pip install -r backend/requirements-asr.txt
+-r requirements.txt
+sherpa-onnx>=2.0.3

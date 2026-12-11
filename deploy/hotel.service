@@ -1,0 +1,32 @@
+# systemd 单元模板。deploy/setup.sh 会把 __APP_DIR__ / __VENV__ 替换后
+# 安装到 /etc/systemd/system/hotel.service。
+#
+# 安全说明：
+#  - 只起 1 个 worker：会话、工单状态、分析快照依赖单进程内的 SQLite 与内存态。
+#  - User=hotel 且 NoNewPrivileges/PrivateTmp/ProtectSystem，服务无法写系统目录。
+#  - 可写目录仅 /var/lib/hotel（数据库、凭据文件）。
+#  - EnvironmentFile 里的口令文件权限 600，属主 root:hotel。
+[Unit]
+Description=Hotel Service AI Assistant
+After=network.target
+
+[Service]
+Type=simple
+User=hotel
+Group=hotel
+WorkingDirectory=__APP_DIR__
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/etc/hotel/hotel.env
+ExecStart=__VENV__/bin/python app.py --config /etc/hotel/config.yaml --rules-only
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/hotel
+
+[Install]
+WantedBy=multi-user.target

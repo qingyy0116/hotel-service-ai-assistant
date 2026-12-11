@@ -2,6 +2,8 @@
 web/node_modules/
 web/dist/
 *.tsbuildinfo
+# Vite 只认 vite.config.ts； js 版是旧产物，留着会让配置改动失效
+web/vite.config.js
 
 # Python
 __pycache__/
@@ -14,6 +16,11 @@ __pycache__/
 .env
 .env.local
 *.zip
+
+# 本地运行状态与合成演示数据（仅开发/验收用，绝不提交）
+.local/
+initial-credentials.txt
+*credentials*.txt
 
 # 系统与编辑器
 .DS_Store

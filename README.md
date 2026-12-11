@@ -1,28 +1,33 @@
 # 酒店服务 AI 助手与工单协同系统
 
-> **说明**：本项目为教学演示系统，全部住客、房号、账单与工单数据均为合成数据，不含真实个人信息；身份切换是免密的模拟登录，**未实现生产级身份认证**，请勿直接用于真实酒店运营或暴露在公网。Linux 服务器部署要点见 [部署说明](docs/deployment.md)。
+> **说明**：本项目为教学演示系统，全部住客、房号、账单与工单数据均为合成数据，不含真实个人信息。系统提供**住客端 / 后台管理端两个需账号密码登录的界面**，服务端做「登录 + 端口 + 角色」三重鉴权，住客只能访问自己本次入住的数据。可用内置合成数据直接运行，也可换成你自己的数据包。承载真实住客信息前仍需补充审计、加密等能力（见 [SECURITY.md](SECURITY.md)）。
 
-首版为本机可运行的三角色演示：业务层为 Python + SQLite，HTTP 传输为 FastAPI + Uvicorn（Cookie 会话与 HTML 表单路径与旧版一致）。模拟身份切换仅用于教学演示。
+**🚀 服务器部署（给部署 agent）**：前置条件 + 一键脚本 + 验收脚本 + 故障处理都在 [docs/deployment.md](docs/deployment.md)；一键入口是 `bash deploy/setup.sh`（需 root + `DOMAIN` 环境变量）。前端构建产物由脚本生成，无需手工上传。
 
-首次启动前安装依赖：`pip install -r requirements.txt`（依赖清单在 `backend/requirements.txt`）。
+业务层为 Python + SQLite，HTTP 为 FastAPI + Uvicorn，前端为 Vue 3 + Vite。后端代码在 [`backend/`](backend/README.md)，前端在 [`web/`](web/README.md)，数据库表结构见 [数据库表说明](docs/database/README.md)。
 
-后端代码在 [`backend/`](backend/README.md)，前端在 [`web/`](web/README.md)。
+## 本地启动（无需外部数据包）
 
-数据库表、字段与查询示例见[数据库表说明](docs/database/README.md)。
+```bash
+pip install -r backend/requirements.txt           # 后端依赖
+python scripts/make_demo_pack.py                 # 生成合成数据包到 .local/demo-pack
+python app.py --pack .local/demo-pack --rules-only
+```
 
-## 启动
+打开 http://127.0.0.1:8765 ，会看到门户选择页：
 
-将自备的合成教学数据包放在**仓库根目录**（与 `app.py` 同级；支持 `酒店学生数据包_v1.0_学生用.zip` 或根目录下其它 `*学生数据包*.zip`），然后运行：
+- **住客端**：`/login` → 用住客账号（如 `G301`）登录 → `/app`
+- **后台端**：`/admin/login` → 用经理（`MANAGER-1`）或员工账号登录 → `/admin/dashboard`
 
-    python app.py
+首次启动会在 `.local/initial-credentials.txt`（权限 600）打印各账号的随机初始口令。也可设 `HOTEL_ADMIN_PASSWORD` / `HOTEL_GUEST_PASSWORD` 等环境变量指定口令。免密身份切换在生产已禁用，仅 `app.py --demo-mode` 时为旧验收脚本保留。
 
-打开 http://127.0.0.1:8765 。也可通过 --pack 指定 ZIP 路径，通过 --db 和 --port 指定数据库及端口。按 ZIP 内实际内容读取在住身份、员工及知识卡，并一次性导入历史请求、工单和流转。新增工单与事件保存在本机数据库，重启后重新选择模拟身份即可查询。
+也可通过 `--pack` 指定你自己的 ZIP/目录，`--db` / `--port` 指定数据库及端口。改前端 API 前缀用构建时 `VITE_API_BASE`。
 
 ## 演示路径
 
-1. 选择 G241（102 房），提交“请打扫房间，另外空调坏了”。页面返回客房与工程两张工单。
-2. 切到对应部门员工，依次接单、开始、填写交付说明并交付。
-3. 切回 G241，确认服务或填写原因退回。经理账号可查看全部新单及处理记录。
+1. 住客端用 `G301` 登录，在 `/app` 提交“请打扫房间，另外空调坏了”。页面返回客房与工程工单；「我的账单」可查看费用明细。
+2. 后台端用工单所属部门的员工账号登录，在 `/admin/tickets` 依次接单、开始、填写交付说明并交付。
+3. 住客回到 `/app` 确认服务或填写原因退回。经理账号可在 `/admin/analytics` 查看全店运营分析与住客画像。
 4. 提问“早餐几点？”或“我这张订单含早餐吗？”，查看带卡片编号、版本与出处的答复。
 
 ## 验证

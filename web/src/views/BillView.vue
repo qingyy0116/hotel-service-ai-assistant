@@ -37,7 +37,7 @@ async function load() {
 }
 
 function backToWorkbench() {
-  void router.push({ name: 'workbench', params: { role: 'guest' } })
+  void router.push('/app')
 }
 
 onMounted(load)

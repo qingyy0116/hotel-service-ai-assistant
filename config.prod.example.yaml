@@ -1,0 +1,46 @@
+# 阿里云 ECS 生产配置示例（clone 仓库即可运行，无需原始数据包）
+#
+# 用法：
+#   sudo cp config.prod.example.yaml /etc/hotel/config.yaml
+#   sudo chmod 640 /etc/hotel/config.yaml && sudo chown root:hotel /etc/hotel/config.yaml
+#   # 改掉下面 3 处：pack 路径、db 路径、allowed_origins 域名
+#   sudo /srv/hotel/venv/bin/python app.py --config /etc/hotel/config.yaml --rules-only
+#
+# 关键：allowed_origins 必须填你的真实域名（含 scheme、不带尾斜杠）。
+#   配置后自动启用严格模式：所有 POST/PATCH/DELETE 必须带匹配的 Origin 头，
+#   否则 403。若经 nginx 反代，nginx 需透传 Origin（见 deploy/nginx.conf.template）。
+#   开发环境（本机直连）不要配此项，留 null 即可。
+#
+# 数据包二选一：
+#   A. 内置合成数据（默认，推荐）：部署前跑一次
+#        python scripts/make_demo_pack.py --out /var/lib/hotel/demo-pack
+#      pack 指向该目录即可。全部为合成数据，不含任何真实个人信息。
+#   B. 你自己的原始数据包：把 ZIP/解压目录放到仓库外（如 /srv/hotel/packs/），
+#      改 pack 指向它，并先跑 python scripts/validate_pack.py <路径> 校验。
+#      切勿把 ZIP 放进 git 仓库或站点根目录。
+app:
+  pack: /var/lib/hotel/demo-pack      # 合成数据包目录（由 make_demo_pack.py 生成）
+  db: /var/lib/hotel/hotel.sqlite3    # 状态目录，站点根目录绝不能指向它
+  host: 127.0.0.1                     # 只监听本机，由 nginx 反向代理对外
+  port: 8765
+  quiet: false
+  allowed_origins:
+    - https://your-domain.com         # ← 改成你的真实域名
+
+jev:
+  model: null                         # --rules-only 下不加载任何模型
+
+asr:
+  engine: remote
+  local_model: null                   # 生产不装 sherpa-onnx / 本地模型
+  provider: cpu
+  threads: 4
+  warmup: false                       # 生产不预热
+  max_upload_mb: 15
+  max_total_len: 512
+  max_new_tokens: 256
+  remote:
+    url: https://api.siliconflow.cn/v1/audio/transcriptions
+    model: Qwen/Qwen3-ASR-1.7B
+    timeout: 60
+    api_key_env: SPEECH_API_KEY       # 不设置该变量 -> 语音识别自动关闭

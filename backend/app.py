@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import socket
 import sqlite3
 import threading
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import uvicorn
+from backend import auth
 from backend.accounts import actors_from_db, import_users
 from backend.api import create_app
 from backend.config import (
@@ -22,8 +24,9 @@ from backend.config import (
 )
 from backend.db import initialize  # noqa: F401 — 验收脚本 app.initialize(...)
 from backend.history import import_history, visible_ticket
-from backend.pack_source import resolve_default_pack
+from backend.pack_source import resolve_default_pack, validate_pack
 from backend.request_parser import RULE_PARSER
+from backend.service.bills import seed_bill_items
 from backend.service.constants import DEPT, EVENT_NAMES, PARAM_NAMES, ROOT, STATUS
 from backend.service.pack import load_cards, load_pack
 from backend.service.presentation import record
@@ -82,6 +85,9 @@ class HotelServer:
         self._port = self.server_port
         self._uvicorn: Any = None
         self.last_scan = 0
+        self.session_ttl = 12 * 3600
+        self.strict_origin = False
+        self.demo_mode = False
 
     def _runtime_state(self) -> Runtime:
         return Runtime(
@@ -95,6 +101,9 @@ class HotelServer:
             allowed_origins=getattr(self, "allowed_origins", None),
             last_scan=self.last_scan,
             listen_port=self.server_port,
+            session_ttl=self.session_ttl,
+            strict_origin=self.strict_origin,
+            demo_mode=self.demo_mode,
         )
 
     def serve_forever(self) -> None:
@@ -230,6 +239,12 @@ def main() -> None:
         default=None,
         help="关闭 HTTP 访问日志（验收脚本等自动化场景）",
     )
+    parser.add_argument(
+        "--demo-mode",
+        action="store_true",
+        default=False,
+        help="仅本地验收：重新开放免密身份切换（生产严禁开启）",
+    )
     options = parser.parse_args()
 
     load_dotenv_file()
@@ -238,16 +253,30 @@ def main() -> None:
     asr_cfg = settings["asr"]
     quiet = bool(app_cfg.get("quiet"))
 
-    pack = app_cfg.get("pack") or resolve_default_pack(ROOT)
-    db = Path(app_cfg["db"])
+    pack_value = (
+        app_cfg.get("pack")
+        or os.environ.get("HOTEL_PACK")
+        or os.environ.get("HOTEL_PACK_DIR")
+    )
+    pack = Path(pack_value).expanduser() if pack_value else resolve_default_pack(ROOT)
+    if not pack.exists():
+        raise FileNotFoundError(f"数据包不存在：{pack}")
+    validate_pack(pack)
+
+    db = Path(os.environ.get("HOTEL_DB") or app_cfg["db"]).expanduser()
+    db.parent.mkdir(parents=True, exist_ok=True)
     host = app_cfg.get("host") or "127.0.0.1"
     port = int(app_cfg["port"])
     with closing(sqlite3.connect(db)) as connection:
         connection.row_factory = sqlite3.Row
         initialize(connection)
+        auth.initialize_auth(connection)
         import_users(connection, pack)
         import_history(connection, pack)
+        seed_bill_items(connection, pack)
+        connection.commit()
         actors = actors_from_db(connection)
+        credentials = auth.init_accounts(connection, actors)
     cards = load_cards(pack)
     server = HotelServer((host, port), Desk)
     server.pack, server.sessions, server.db = (actors, cards), {}, db
@@ -257,6 +286,13 @@ def main() -> None:
     origins = app_cfg.get("allowed_origins")
     if origins:
         server.allowed_origins = set(origins) | {None}
+        server.strict_origin = True
+    server.session_ttl = float(os.environ.get("HOTEL_SESSION_TTL", 12 * 3600))
+    server.demo_mode = bool(options.demo_mode or os.environ.get("HOTEL_DEMO_MODE") == "1")
+    if credentials["file"]:
+        print(f"初始登录凭据已写入：{credentials['file']}（新账号 {credentials['created']} 个，权限 600）", flush=True)
+    if server.demo_mode:
+        print("警告：--demo-mode 已开启，免密身份切换可用，切勿在生产使用！", flush=True)
     server.asr_max_bytes = int(asr_cfg.get("max_upload_mb") or 15) * 1024 * 1024
     if options.rules_only or options.jev_api:
         settings["jev"]["model"] = None

@@ -29,17 +29,29 @@ const selectedKeys = computed(() => {
   return ['dashboard']
 })
 
+const isManager = computed(() => desk.value?.actor?.role === 'manager')
+
+// 员工只能看到「全店工单」「待协调」，经理可见全部菜单。
+const menuItems = computed(() => [
+  ...(isManager.value ? [{ key: 'dashboard', label: '仪表盘' }] : []),
+  ...(isManager.value ? [{ key: 'analytics', label: '运营分析' }] : []),
+  { key: 'tickets', label: '全店工单' },
+  { key: 'coordination', label: '待协调' },
+  ...(isManager.value ? [{ key: 'profile', label: '住客画像' }] : []),
+])
+
 async function ensureManager() {
   await refresh()
   if (error.value) {
     message.error(error.value)
     clearStoredActor()
-    await router.replace('/')
+    await router.replace('/admin/login')
     return
   }
-  if (desk.value?.actor.role !== 'manager') {
-    message.warning('请使用经理账号登录')
-    await router.replace('/')
+  const role = desk.value?.actor?.role
+  if (role !== 'manager' && role !== 'staff') {
+    message.warning('请使用员工或经理账号登录')
+    await router.replace('/admin/login')
   }
 }
 
@@ -52,23 +64,21 @@ watch(error, (e) => {
 async function logout() {
   try {
     await logoutSession()
+  } finally {
     clearStoredActor()
-    await router.push('/')
-  } catch {
-    clearStoredActor()
-    await router.push('/')
+    await router.push('/admin/login')
   }
 }
 
 function go(key: string) {
   const map: Record<string, string> = {
-    dashboard: '/manager/dashboard',
-    analytics: '/manager/analytics',
-    tickets: '/manager/tickets',
-    coordination: '/manager/coordination',
-    profile: '/manager/profile',
+    dashboard: '/admin/dashboard',
+    analytics: '/admin/analytics',
+    tickets: '/admin/tickets',
+    coordination: '/admin/coordination',
+    profile: '/admin/profile',
   }
-  router.push(map[key] ?? '/manager/dashboard')
+  router.push(map[key] ?? (isManager.value ? '/admin/dashboard' : '/admin/tickets'))
 }
 
 function onMenuClick(info: { key: string | number }) {
@@ -81,25 +91,15 @@ function onMenuClick(info: { key: string | number }) {
     <a-layout-sider class="mgr-sider" :width="220" theme="dark">
       <div class="sider-brand">星栈酒店 · 管理台</div>
       <a-menu theme="dark" mode="inline" :selected-keys="selectedKeys" @click="onMenuClick">
-        <a-menu-item key="dashboard">
-          <template #icon><DashboardOutlined /></template>
-          仪表盘
-        </a-menu-item>
-        <a-menu-item key="analytics">
-          <template #icon><BarChartOutlined /></template>
-          运营分析
-        </a-menu-item>
-        <a-menu-item key="tickets">
-          <template #icon><UnorderedListOutlined /></template>
-          全店工单
-        </a-menu-item>
-        <a-menu-item key="coordination">
-          <template #icon><AlertOutlined /></template>
-          待协调
-        </a-menu-item>
-        <a-menu-item key="profile">
-          <template #icon><UserOutlined /></template>
-          住客画像
+        <a-menu-item v-for="item in menuItems" :key="item.key">
+          <template #icon>
+            <DashboardOutlined v-if="item.key === 'dashboard'" />
+            <BarChartOutlined v-else-if="item.key === 'analytics'" />
+            <UnorderedListOutlined v-else-if="item.key === 'tickets'" />
+            <AlertOutlined v-else-if="item.key === 'coordination'" />
+            <UserOutlined v-else />
+          </template>
+          {{ item.label }}
         </a-menu-item>
       </a-menu>
     </a-layout-sider>
@@ -114,7 +114,7 @@ function onMenuClick(info: { key: string | number }) {
           </a-button>
           <a-button ghost size="small" @click="logout">
             <template #icon><LogoutOutlined /></template>
-            切换身份
+            退出登录
           </a-button>
         </a-space>
       </a-layout-header>

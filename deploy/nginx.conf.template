@@ -1,0 +1,82 @@
+# 正式 HTTPS 配置模板（deploy/setup.sh 会替换 __DOMAIN__ / __APP_DIR__ / __PORT__）
+# 单域名 · 双端登录：/ 住客端，/admin/ 后台端，共用同一套 SPA 与后端。
+#
+# 说明：
+#  - 前端构建产物的 API 前缀是 /desk/api/v1，nginx 去掉 /desk 后转发给后端。
+#  - 后端生产启用了严格 Origin 校验，写操作必须带 Origin 头；
+#    浏览器会自动带，这里显式透传 $http_origin 以保万无一失。
+#  - 站点根目录必须是 web/dist，绝不能指向仓库根目录或 /var/lib/hotel。
+
+server {
+    listen 80;
+    server_name __DOMAIN__;
+
+    # certbot HTTP-01 续期用；其余一律跳 HTTPS
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    server_name __DOMAIN__;
+
+    ssl_certificate     __CERT_PATH__;
+    ssl_certificate_key __KEY_PATH__;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 10m;
+
+    root __APP_DIR__/web/dist;
+    index index.html;
+    client_max_body_size 20m;
+
+    # 前端静态资源（带 hash，可长缓存）
+    location /assets/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # 后端 API：/desk/api/v1/xxx -> http://127.0.0.1:__PORT__/api/v1/xxx
+    location /desk/ {
+        proxy_pass http://127.0.0.1:__PORT__/;      # 末尾斜杠会去掉 /desk 前缀
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Origin $http_origin;        # 严格 Origin 校验需要
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+
+    # 可选：允许 /api/ 直连（后端自身也兼容 /desk 前缀）
+    location /api/ {
+        proxy_pass http://127.0.0.1:__PORT__;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Origin $http_origin;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /healthz {
+        proxy_pass http://127.0.0.1:__PORT__/healthz;
+        access_log off;
+    }
+
+    # SPA history 回滚：/login /app /app/bill /admin/* /403 都回到 index.html
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # 关闭接口文档、隐藏文件
+    location ~ ^/(docs|redoc|openapi\.json) { deny all; }
+    location ~ /\.                          { deny all; }
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+}

@@ -19,7 +19,6 @@ import {
   reassignTicket,
   submitGuestRequest,
   transferInquiry,
-  switchActor,
   ticketAction,
   type DeskPage,
   type TicketView,
@@ -173,23 +172,23 @@ async function refresh() {
   try {
     page.value = await loadDesk()
     if (!page.value.actor) {
-      message.warning('会话已失效，请重新选择身份')
+      message.warning('会话已失效，请重新登录')
       await logoutSession().catch(() => clearStoredActor())
-      router.replace('/')
+      await router.replace('/login')
       return
     }
     if (page.value.actor.role === 'manager') {
-      await router.replace({ name: 'manager-dashboard' })
+      await router.replace('/admin/dashboard')
       return
     }
     if (page.value.actor.role !== props.role) {
-      await router.replace({ name: 'workbench', params: { role: page.value.actor.role } })
+      await router.replace('/403')
     }
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) {
       clearStoredActor()
-      message.warning('会话已失效，请重新选择身份')
-      await router.replace('/')
+      message.warning('会话已失效，请重新登录')
+      await router.replace('/login')
       return
     }
     message.error((e as Error).message)
@@ -208,19 +207,19 @@ async function logout() {
   loading.value = true
   try {
     await logoutSession()
-    message.success('已退出，请重新选择身份')
-    await router.push('/')
+    message.success('已退出登录')
+    await router.push('/login')
   } catch (e) {
     clearStoredActor()
     message.error((e as Error).message)
-    await router.push('/')
+    await router.push('/login')
   } finally {
     loading.value = false
   }
 }
 
 function openBill() {
-  void router.push({ name: 'bill' })
+  void router.push('/app/bill')
 }
 
 function onChatKeydown(event: KeyboardEvent) {
@@ -305,19 +304,6 @@ async function onReassign(ticket: TicketView) {
   try {
     page.value = await reassignTicket(ticket.id, dept, note.trim())
     message.success('已改派')
-  } catch (e) {
-    message.error((e as Error).message)
-  } finally {
-    loading.value = false
-  }
-}
-
-async function quickSwitch(actorId: string) {
-  loading.value = true
-  try {
-    const p = await switchActor(actorId)
-    if (p.actor) router.push({ name: 'workbench', params: { role: p.actor.role } })
-    page.value = p
   } catch (e) {
     message.error((e as Error).message)
   } finally {
@@ -457,7 +443,7 @@ watch(
             </a-popover>
           </template>
           <a-button v-if="role === 'guest'" ghost @click="openBill">我的账单</a-button>
-          <a-button ghost @click="logout">切换身份</a-button>
+          <a-button ghost @click="logout">退出登录</a-button>
           <a-button ghost :loading="loading" @click="refresh">刷新</a-button>
         </a-space>
       </div>
@@ -662,17 +648,6 @@ watch(
               </a-list>
             </div>
           </a-card>
-
-          <div v-if="role !== 'guest'" ref="staffSwitchRef" class="account-switch-wrap">
-            <a-card class="hotel-card block account-switch-card" title="切换账号">
-            <a-select
-              style="width: 100%"
-              placeholder="切换为其他账号"
-              :options="page.actors.map((a) => ({ value: a.id, label: `${a.name}（${a.id}）` }))"
-              @change="(v: string) => v && quickSwitch(v)"
-            />
-            </a-card>
-          </div>
         </div>
       </a-spin>
     </main>
@@ -758,9 +733,6 @@ watch(
 .tickets-scroll::-webkit-scrollbar-thumb {
   background: var(--border, #cbd5e1);
   border-radius: 3px;
-}
-.account-switch-wrap {
-  flex-shrink: 0;
 }
 .reply {
   margin-top: 16px;

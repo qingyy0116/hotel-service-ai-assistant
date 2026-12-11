@@ -7,14 +7,18 @@ const devPort = Number(process.env.VITE_PORT || 5173)
 
 export default defineConfig({
   plugins: [vue()],
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
   server: {
-    // 避免仅绑 IPv6 [::1] 时 127.0.0.1:5173 打不开、/desk 代理失效
-    host: true,
+    // 仅绑 IPv4，避免仅监听 [::1] 时 127.0.0.1:5173 打不开、/desk 代理失效
+    host: '127.0.0.1',
     port: devPort,
     strictPort: true,
     proxy: {

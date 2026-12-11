@@ -1,4 +1,4 @@
-const PREFIX = '/desk/api/v1'
+const PREFIX = import.meta.env.VITE_API_BASE || '/desk/api/v1'
 
 export type V1Actor = { id: string; name: string; role: string }
 
@@ -98,6 +98,16 @@ export function clearSessionToken(): void {
   }
 }
 
+/**
+ * 401 回调由路由守卫注册：任何请求发现会话失效时都能把用户送回登录页。
+ * 这里只保存函数引用，不 import router，避免循环依赖。
+ */
+let unauthorizedHandler: (() => void) | null = null
+
+export function setUnauthorizedHandler(fn: (() => void) | null): void {
+  unauthorizedHandler = fn
+}
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message)
@@ -131,7 +141,10 @@ export async function fetchJson<T>(path: string, init?: RequestInit): Promise<T>
   })
   if (!res.ok) {
     const detail = await parseError(res)
-    if (res.status === 401) clearSessionToken()
+    if (res.status === 401) {
+      clearSessionToken()
+      unauthorizedHandler?.()
+    }
     throw new ApiError(detail, res.status)
   }
   return res.json() as Promise<T>
@@ -154,16 +167,6 @@ export async function fetchDesk(receipt?: string): Promise<V1Desk> {
 /** 本人本次入住的账单；无数据时 has_data=false 并返回转人工提示 */
 export async function fetchCurrentBill(): Promise<V1Bill> {
   return fetchJson('/bills/current')
-}
-
-export async function postSession(actor: string): Promise<V1Actor> {
-  const data = await fetchJson<{ actor: V1Actor; token?: string }>('/session', {
-    method: 'POST',
-    body: JSON.stringify({ actor }),
-  })
-  // 必须先保存 token：switchActor 随后会立即调用 loadDesk() 读取身份。
-  if (data.token) setSessionToken(data.token)
-  return data.actor
 }
 
 export async function postGuestRequest(key: string, message: string): Promise<V1Desk> {
@@ -222,7 +225,7 @@ export async function postReassign(
 
 export async function deleteSession(): Promise<void> {
   try {
-    await fetchJson('/session', { method: 'DELETE' })
+    await fetchJson('/auth/logout', { method: 'POST' })
   } finally {
     // 无论请求成败都清掉本地 token，避免残留失效会话。
     clearSessionToken()

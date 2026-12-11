@@ -1,66 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
-import { clearStoredActor, loadDesk, switchActor, type ActorOption } from '@/api/desk'
-
-const router = useRouter()
-const loading = ref(false)
-const actors = ref<ActorOption[]>([])
-const roleTab = ref<'guest' | 'staff' | 'manager'>('guest')
-const selectedId = ref<string>()
-
-const roleTabs = [
-  { key: 'guest' as const, title: '住客端' },
-  { key: 'staff' as const, title: '员工端' },
-  { key: 'manager' as const, title: '管理端' },
-]
-
-const filtered = computed(() => actors.value.filter((a) => a.role === roleTab.value))
-
-watch(roleTab, () => {
-  selectedId.value = undefined
-})
-
-onMounted(async () => {
-  loading.value = true
-  try {
-    const page = await loadDesk()
-    actors.value = page.actors
-    if (!page.actor) clearStoredActor()
-  } catch (e) {
-    message.error((e as Error).message || '暂时无法连接服务，请稍后重试')
-  } finally {
-    loading.value = false
-  }
-})
-
-async function enter() {
-  if (!selectedId.value) {
-    message.warning('请选择身份')
-    return
-  }
-  loading.value = true
-  try {
-    const hint = filtered.value.find((a) => a.id === selectedId.value)
-    const page = await switchActor(selectedId.value, hint)
-    const actor = page.actor
-    if (!actor) {
-      message.error('切换身份失败，请重试')
-      return
-    }
-    message.success(`已进入：${actor.name}`)
-    if (actor.role === 'manager') {
-      await router.push({ name: 'manager-dashboard' })
-    } else {
-      await router.push({ name: 'workbench', params: { role: actor.role } })
-    }
-  } catch (e) {
-    message.error((e as Error).message)
-  } finally {
-    loading.value = false
-  }
-}
+import { ArrowRightOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons-vue'
 </script>
 
 <template>
@@ -74,34 +13,30 @@ async function enter() {
       <div class="inner">
         <p class="eyebrow">XINGZHAN HOTEL</p>
         <h1>星栈酒店 · 服务协同平台</h1>
+        <p class="hero-sub">请选择入口，使用账号密码登录后继续</p>
       </div>
     </header>
 
     <main class="content app-home-body">
-      <a-card class="hotel-card entry-card" :loading="loading">
-        <div class="entry-strip" :class="`entry-strip--${roleTab}`" />
-        <a-tabs v-model:activeKey="roleTab" centered size="large" class="role-tabs">
-          <a-tab-pane v-for="tab in roleTabs" :key="tab.key" :tab="tab.title" />
-        </a-tabs>
+      <div class="portal-grid">
+        <router-link to="/login" class="portal-link">
+          <a-card class="hotel-card portal-card" hoverable>
+            <div class="portal-icon portal-icon--guest"><UserOutlined /></div>
+            <h2>住客端</h2>
+            <p class="portal-desc">提交服务需求、查看工单进度与本次入住账单</p>
+            <div class="portal-action">住客登录 <ArrowRightOutlined /></div>
+          </a-card>
+        </router-link>
 
-        <a-form layout="vertical" class="entry-form" @submit.prevent="enter">
-          <a-form-item :label="roleTab === 'guest' ? '账号（当前在住）' : '账号'">
-            <a-select
-              v-model:value="selectedId"
-              show-search
-              placeholder="请选择账号"
-              :options="filtered.map((a) => ({ value: a.id, label: `${a.name}（${a.id}）` }))"
-              style="width: 100%"
-            />
-            <div v-if="roleTab === 'guest'" class="field-hint">
-              仅数据包内在住客人可在此登录；经理画像里可查历史住客（如 G005）。
-            </div>
-          </a-form-item>
-          <a-button type="primary" html-type="submit" size="large" block :loading="loading">
-            进入工作台
-          </a-button>
-        </a-form>
-      </a-card>
+        <router-link to="/admin/login" class="portal-link">
+          <a-card class="hotel-card portal-card" hoverable>
+            <div class="portal-icon portal-icon--admin"><SettingOutlined /></div>
+            <h2>后台管理</h2>
+            <p class="portal-desc">工单协调、运营分析与住客画像管理</p>
+            <div class="portal-action">管理员登录 <ArrowRightOutlined /></div>
+          </a-card>
+        </router-link>
+      </div>
     </main>
   </div>
 </template>
@@ -169,43 +104,66 @@ h1 {
   font-size: 28px;
   font-weight: 600;
 }
+.hero-sub {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.9;
+}
 .content {
-  max-width: 520px;
+  max-width: 760px;
   margin: 0 auto 56px;
   padding: 28px 20px 0;
 }
-.role-tabs {
-  margin-bottom: 4px;
+.portal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
 }
-.entry-form {
-  margin-top: 8px;
+.portal-link {
+  display: block;
+  color: inherit;
 }
-.entry-card {
-  position: relative;
-  overflow: hidden;
+.portal-card {
+  height: 100%;
+  text-align: center;
 }
-.entry-strip {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: var(--primary, #1d4ed8);
-  transition: background 0.25s ease;
+.portal-icon {
+  width: 56px;
+  height: 56px;
+  margin: 4px auto 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  color: #fff;
 }
-.entry-strip--guest {
+.portal-icon--guest {
   background: #38bdf8;
 }
-.entry-strip--staff {
+.portal-icon--admin {
   background: #1d4ed8;
 }
-.entry-strip--manager {
-  background: #1e3a8a;
+.portal-card h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
 }
-.field-hint {
-  margin-top: 8px;
-  font-size: 12px;
-  color: #64748b;
-  line-height: 1.45;
+.portal-desc {
+  min-height: 44px;
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted, #64748b);
+}
+.portal-action {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primary, #1d4ed8);
+}
+@media (max-width: 640px) {
+  .portal-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

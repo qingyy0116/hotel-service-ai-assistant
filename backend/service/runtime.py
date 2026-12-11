@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Request
+from backend import auth
 from backend.service.analytics_profile import LocalProfileProvider, ProfileProvider, configured_provider
 from backend.request_parser import RULE_PARSER
 from starlette.exceptions import HTTPException
@@ -35,6 +36,7 @@ def allowed_origins(port: int) -> set[str | None]:
 
 @dataclass
 class Runtime:
+    # 仅用于 --demo-mode 兼容旧的验收脚本；生产会话一律存 SQLite。
     sessions: dict[str, str]
     pack: tuple[dict, dict] | None = None
     pack_path: Path | None = None
@@ -46,6 +48,10 @@ class Runtime:
     last_scan: float = 0
     listen_port: int = 8765
     profile_provider: ProfileProvider | None = field(default_factory=configured_provider)
+    # 认证相关
+    session_ttl: float = 12 * 3600
+    strict_origin: bool = False
+    demo_mode: bool = False
 
     def __post_init__(self):
         if self.profile_provider is None and self.pack_path and self.db:
@@ -60,34 +66,59 @@ class Runtime:
         with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             expire(db, time.time())
+            auth.purge_expired(db)
 
     def session_token(self, request: Request) -> str | None:
-        """标签页请求头存在即以它为准；缺失时才回退到共享 Cookie（测试兼容）。
-
-        注意：不能写成 `header or cookie`——陈旧/无效的请求头若回退到 Cookie，
-        会重新引入“刷新串到别的账号”的问题。
-        """
+        """标签页请求头存在即以它为准；缺失时才回退到共享 Cookie。"""
         header = request.headers.get(SESSION_HEADER)
         if header is not None:
             return header or None
         return request.cookies.get("session")
 
-    def actor_id(self, request: Request) -> str | None:
+    def current_session(self, request: Request) -> dict | None:
+        """从 SQLite 读取会话（含 portal / role）；无数据库时回退内存态以兼容测试。"""
         token = self.session_token(request)
         if not token:
             return None
-        return self.sessions.get(token)
+        if self.db is not None:
+            with closing(sqlite3.connect(self.db)) as db:
+                db.row_factory = sqlite3.Row
+                return auth.resolve_session(db, token, ttl=self.session_ttl)
+        actor = self.sessions.get(token)
+        if not actor:
+            return None
+        actors, _ = self.pack or ({}, {})
+        role = actors.get(actor, {}).get("role", "guest")
+        return {
+            "token": token,
+            "account_id": actor,
+            "actor_id": actor,
+            "role": role,
+            "portal": "admin" if role in ("staff", "manager") else "guest",
+            "expires_at": time.time() + self.session_ttl,
+        }
+
+    def actor_id(self, request: Request) -> str | None:
+        session = self.current_session(request)
+        return session["actor_id"] if session else None
+
+    def require_session(self, request: Request) -> dict:
+        session = self.current_session(request)
+        if not session:
+            raise HTTPException(401, "未登录或会话已过期")
+        return session
 
     def require_actor(self, request: Request) -> str:
-        actor = self.actor_id(request)
-        if not actor:
-            raise HTTPException(401, "未登录")
-        return actor
+        return self.require_session(request)["actor_id"]
 
 
 def check_origin(request: Request, runtime: Runtime) -> None:
     origins = runtime.allowed_origins
     if origins is None:
         origins = allowed_origins(runtime.listen_port)
-    if request.headers.get("origin") not in origins:
-        raise HTTPException(403)
+    origin = request.headers.get("origin")
+    # 生产（显式配置了 allowed_origins）不再放行「无 Origin」的脚本请求。
+    if runtime.strict_origin and origin is None:
+        raise HTTPException(403, "缺少 Origin 头")
+    if origin not in origins:
+        raise HTTPException(403, "请求来源不被允许")
