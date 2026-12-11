@@ -11,6 +11,7 @@ import {
   statusTagColor,
   type StatusFilterKey,
 } from '@/utils/ticketGroups'
+import { shortId } from '@/utils/uuid'
 import {
   clearStoredActor,
   DEPT_OPTIONS,
@@ -102,7 +103,7 @@ watch(() => page.value.messages?.[page.value.messages.length - 1]?.id, async () 
 
 const deliveryNotes = ref<Record<string, string>>({})
 const guestMessage = ref('')
-const requestKey = ref(crypto.randomUUID().replace(/-/g, '').slice(0, 16))
+const requestKey = ref(shortId())
 const noteMap = ref<Record<string, string>>({})
 const reassignDept = ref<Record<string, string>>({})
 const reassignNote = ref<Record<string, string>>({})
@@ -244,7 +245,7 @@ async function onSubmitRequest() {
     if (turn?.front_ticket) message.success('已申请转人工，前台工单已登记')
     else if (created.length) message.success(`已创建 ${created.length} 张服务工单`)
     guestMessage.value = ''
-    requestKey.value = crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+    requestKey.value = shortId()
   } catch (e) {
     message.error((e as Error).message)
   } finally {
