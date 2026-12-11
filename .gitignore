@@ -1,0 +1,21 @@
+# 前端
+web/node_modules/
+web/dist/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.log
+
+# 本地数据与密钥（.env.example 需要提交，勿用 .env.* 通配）
+*.sqlite3*
+.env
+.env.local
+*.zip
+
+# 系统与编辑器
+.DS_Store
+.idea/
+.vscode/

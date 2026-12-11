@@ -1,0 +1,28 @@
+# 应用配置（不含密钥）。密钥写在 .env 中，由 asr.remote.api_key_env 指定的变量读取。
+# 优先级：命令行参数 > 本文件 > 内置默认。
+
+app:
+  pack: null                     # 数据包 ZIP/目录；null 表示自动在仓库根目录查找
+  db: hotel.sqlite3              # 相对仓库根目录
+  host: 127.0.0.1                # 对外服务可改为 0.0.0.0（或反向代理）
+  port: 8765
+  quiet: false
+  allowed_origins: null          # null=按端口自动生成；上线域名时填写完整 Origin 列表
+
+jev:
+  model: null                    # 如 ../models/JEV-9B；null 表示使用规则解析
+
+asr:
+  engine: remote                 # remote | local
+  local_model: ../models/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25
+  provider: cpu                  # 本地推理 cpu | cuda
+  threads: 4
+  warmup: true                   # 启动后后台预热本地模型
+  max_upload_mb: 15              # 上传音频大小上限
+  max_total_len: 512             # 本地识别最大序列长度
+  max_new_tokens: 256            # 本地识别最大生成 token 数
+  remote:
+    url: https://api.siliconflow.cn/v1/audio/transcriptions
+    model: Qwen/Qwen3-ASR-1.7B
+    timeout: 60
+    api_key_env: SPEECH_API_KEY

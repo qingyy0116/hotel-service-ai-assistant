@@ -1,0 +1,4 @@
+# GPU 版语音识别依赖（Windows/Linux，CUDA 12 + cuDNN 9）。
+# 使用国内镜像索引；安装后以 --asr-provider cuda 启动，失败会自动回退 CPU。
+--find-links https://k2-fsa.github.io/sherpa/onnx/cuda-cn.html
+sherpa-onnx==2.0.1+cuda12.cudnn9

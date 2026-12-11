@@ -1,0 +1,180 @@
+:root {
+  --navy: #0f172a;
+  --navy-mid: #1e3a8a;
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --accent-wash: #dbeafe;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --white: #ffffff;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --card-border: var(--border);
+  --app-topbar-height: 72px;
+
+  /* 兼容旧变量名 */
+  --blue-950: var(--navy);
+  --blue-900: var(--navy-mid);
+  --blue-800: var(--primary);
+  --blue-700: var(--primary);
+  --blue-600: #3b82f6;
+  --blue-500: #60a5fa;
+  --blue-200: #bfdbfe;
+  --blue-100: var(--accent-wash);
+  --blue-50: var(--surface);
+  --sky-100: var(--surface-2);
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--surface);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-fixed-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.app-body-below-topbar {
+  padding-top: var(--app-topbar-height);
+}
+
+.hotel-brand-bar {
+  background: linear-gradient(180deg, var(--navy) 0%, #172554 48%, var(--navy-mid) 100%);
+  color: var(--white);
+  position: relative;
+  overflow: hidden;
+}
+
+.hotel-brand-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 100% 0%, rgba(59, 130, 246, 0.22), transparent 55%);
+  pointer-events: none;
+}
+
+.hotel-brand-bar > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hotel-card {
+  background: var(--white);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  border-radius: 12px;
+}
+
+.hotel-card :deep(.ant-card-head) {
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* 仪表盘统计卡 */
+.tone-block {
+  border: none !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+
+.tone-block--primary {
+  background: linear-gradient(160deg, var(--primary) 0%, #2563eb 100%) !important;
+  color: var(--white);
+  box-shadow: 0 8px 24px rgba(29, 78, 216, 0.25);
+}
+
+.tone-block--sky {
+  background: var(--white) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text);
+  box-shadow: var(--card-shadow);
+}
+
+.tone-block--ice {
+  background: var(--white) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--card-shadow);
+}
+
+.tone-block--navy {
+  background: linear-gradient(160deg, var(--navy-mid) 0%, var(--primary) 100%) !important;
+  color: var(--white);
+  box-shadow: 0 8px 24px rgba(30, 58, 138, 0.28);
+}
+
+.tone-block--accent {
+  background: var(--white) !important;
+  border: 1px solid #fecaca !important;
+  box-shadow: var(--card-shadow);
+}
+
+.tone-block--primary :deep(.ant-statistic-title),
+.tone-block--navy :deep(.ant-statistic-title) {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.tone-block--primary :deep(.ant-statistic-content),
+.tone-block--navy :deep(.ant-statistic-content) {
+  color: var(--white) !important;
+}
+
+.tone-block--ice :deep(.ant-statistic-title),
+.tone-block--sky :deep(.ant-statistic-title),
+.tone-block--accent :deep(.ant-statistic-title) {
+  color: var(--text-muted);
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--white);
+}
+
+.role-pill::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue-500);
+  opacity: 0.95;
+}
+
+.role-pill--guest::before {
+  background: #7dd3fc;
+}
+
+.role-pill--staff::before {
+  background: #93c5fd;
+}
+
+.role-pill--manager::before {
+  background: #fde68a;
+}
+
+.page-surface {
+  background: var(--surface);
+  min-height: calc(100vh - 56px);
+}
