@@ -120,10 +120,17 @@ class NoRedirect(HTTPRedirectHandler):
 def local_chat_plan(base_url, model, state, questions):
     parsed = urlsplit(base_url)
     host = parsed.hostname
-    loopback = host == "localhost" or (host and ip_address(host).is_loopback)
-    if (not loopback or parsed.scheme not in {"http", "https"} or parsed.username
-            or parsed.password or parsed.query or parsed.fragment or not model):
-        raise ValueError("本地简报模型配置不完整")
+    loopback = False
+    try:
+        loopback = host == "localhost" or (host and ip_address(host).is_loopback)
+    except ValueError:
+        pass
+    # 允许本机模型（http）或外部 HTTPS 的 OpenAI 兼容端点（如 SiliconFlow）。
+    # 外部端点必须 HTTPS，且不允许 URL 内嵌账号密码；密钥走环境变量。
+    remote_https = parsed.scheme == "https" and host and not loopback
+    if (not (loopback or remote_https) or parsed.scheme not in {"http", "https"}
+            or parsed.username or parsed.password or parsed.query or parsed.fragment or not model):
+        raise ValueError("简报模型配置不完整（本机用 http，外部须 https）")
     prompt = (
         "你是酒店值班经理。请根据去标识的指标选取优先主题，并为每个主题选择核查建议。"
         "仅返回一个 JSON 对象，每个问题的键对应一个候选键字符串。"
@@ -136,8 +143,15 @@ def local_chat_plan(base_url, model, state, questions):
             {"role": "user", "content": json.dumps({"snapshot": state, "questions": questions}, ensure_ascii=False)},
         ],
     }
+    headers = {"Content-Type": "application/json"}
+    # 外部端点用 OPENAI_API_KEY（也可复用 SPEECH_API_KEY 的 SiliconFlow key）。
+    token = (os.getenv("HOTEL_REPORT_CHAT_KEY", "").strip()
+             or os.getenv("OPENAI_API_KEY", "").strip()
+             or os.getenv("SPEECH_API_KEY", "").strip())
+    if token:
+        headers["Authorization"] = "Bearer " + token
     request = Request(base_url.rstrip("/") + "/chat/completions",
-                      data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+                      data=json.dumps(payload).encode(), headers=headers)
     with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=20) as response:
         raw = response.read(32769)
         if len(raw) > 32768:
