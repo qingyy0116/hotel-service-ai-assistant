@@ -25,6 +25,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'detail', ticket: V1Ticket): void
   (e: 'reassign', id: string): void
+  (e: 'action', payload: { ticket: V1Ticket; action: string }): void
 }>()
 
 const pagination = computed(() =>
@@ -83,9 +84,19 @@ const pagination = computed(() =>
         <span v-else>—</span>
       </template>
     </a-table-column>
-    <a-table-column title="操作" key="actions" :width="148" fixed="right">
+    <a-table-column title="操作" key="actions" :width="220" fixed="right">
       <template #default="{ record }">
-        <a-space>
+        <a-space :size="4" wrap>
+          <a-button
+            v-for="act in record.actions || []"
+            :key="act"
+            :type="act === '交付' || act === '确认' ? 'primary' : 'link'"
+            :ghost="act === '交付' || act === '确认'"
+            size="small"
+            @click="emit('action', { ticket: record, action: act })"
+          >
+            {{ act }}
+          </a-button>
           <a-button type="link" size="small" @click="emit('detail', record)">详情</a-button>
           <a-button
             v-if="canReassignTicket(record)"

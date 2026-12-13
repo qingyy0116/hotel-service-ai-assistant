@@ -3,8 +3,10 @@ import { computed, nextTick, ref, watch } from 'vue'
 import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
-import type { V1Desk } from '@/api/v1'
+import type { V1Desk, V1Ticket } from '@/api/v1'
+import { message } from 'ant-design-vue'
 import TicketDetailDrawer from '@/components/manager/TicketDetailDrawer.vue'
+import { ticketAction } from '@/api/desk'
 import ReassignModal from '@/components/manager/ReassignModal.vue'
 import TicketTable from '@/components/manager/TicketTable.vue'
 import {
@@ -133,6 +135,54 @@ function openReassign(id: string) {
 function onReassignDone() {
   emit('refresh')
 }
+
+// 工单动作（接单/拒绝/开始/交付）：后端已按角色算好 record.actions，这里执行。
+const actionLoading = ref(false)
+const noteOpen = ref(false)
+const noteAction = ref('')
+const noteTicketId = ref<string | null>(null)
+const noteValue = ref('')
+// 保洁/维修交付、以及退回，必须填写说明。
+function noteRequired(ticket: V1Ticket, action: string): boolean {
+  if (action === '交付') return ticket.needs_note
+  if (action === '退回' || action === '拒绝') return true
+  return false
+}
+
+async function doAction(ticket: V1Ticket, action: string, note = '') {
+  actionLoading.value = true
+  try {
+    await ticketAction(ticket.id, action, note)
+    message.success(`已${action}`)
+    noteOpen.value = false
+    emit('refresh')
+  } catch (e) {
+    message.error((e as Error).message || '操作失败')
+  } finally {
+    actionLoading.value = false
+  }
+}
+
+function onTicketAction(payload: { ticket: V1Ticket; action: string }) {
+  const { ticket, action } = payload
+  if (noteRequired(ticket, action)) {
+    noteTicketId.value = ticket.id
+    noteAction.value = action
+    noteValue.value = ''
+    noteOpen.value = true
+    return
+  }
+  void doAction(ticket, action)
+}
+
+function submitNote() {
+  if (!noteValue.value.trim()) {
+    message.warning('请填写说明')
+    return
+  }
+  const ticket = allTickets.value.find((t) => t.id === noteTicketId.value)
+  if (ticket) void doAction(ticket, noteAction.value, noteValue.value.trim())
+}
 </script>
 
 <template>
@@ -249,6 +299,7 @@ function onReassignDone() {
             :empty-description="emptyDescription"
             @detail="openDetail"
             @reassign="openReassign"
+            @action="onTicketAction"
           />
           <template v-else>
             <a-collapse v-model:activeKey="activeGroupKeys" :bordered="false" class="ticket-groups">
@@ -266,6 +317,7 @@ function onReassignDone() {
                   empty-description="该分组暂无工单"
                   @detail="openDetail"
                   @reassign="openReassign"
+                  @action="onTicketAction"
                 />
               </a-collapse-panel>
             </a-collapse>
@@ -292,6 +344,7 @@ function onReassignDone() {
         :empty-description="emptyDescription"
         @detail="openDetail"
         @reassign="openReassign"
+        @action="onTicketAction"
       >
         <template #emptyExtra>
           <a-button v-if="search || statusFilter !== 'all'" type="link" @click="statusFilter = 'all'">
@@ -318,6 +371,7 @@ function onReassignDone() {
               empty-description="该分组暂无工单"
               @detail="openDetail"
               @reassign="openReassign"
+              @action="onTicketAction"
             />
           </a-collapse-panel>
         </a-collapse>
@@ -329,10 +383,26 @@ function onReassignDone() {
 
     <TicketDetailDrawer v-model:open="drawerOpen" :ticket-id="drawerId" />
     <ReassignModal v-model:open="reassignOpen" :ticket-id="reassignId" @done="onReassignDone" />
+
+    <a-modal
+      v-model:open="noteOpen"
+      :title="`${noteAction}说明`"
+      ok-text="确定"
+      cancel-text="取消"
+      :confirm-loading="actionLoading"
+      @ok="submitNote"
+    >
+      <p class="note-hint">{{ noteAction === '交付' ? '请填写交付说明（如：已打扫完毕）' : '请填写原因' }}</p>
+      <a-textarea v-model:value="noteValue" :rows="3" placeholder="请输入说明" />
+    </a-modal>
   </div>
 </template>
 
 <style scoped>
+.note-hint {
+  color: var(--text-muted, #64748b);
+  margin: 0 0 8px;
+}
 .tickets-page {
   max-width: 1280px;
 }
