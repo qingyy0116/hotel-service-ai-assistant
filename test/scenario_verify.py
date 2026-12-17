@@ -85,7 +85,8 @@ def check_categories(actors, cards):
             assert_actions(tickets, item["actions"])
             assert outcome(db, key) == item["outcome"], (case_id, outcome(db, key))
             for card_id in item["cards"]:
-                assert card_id in reply, (case_id, card_id, reply)
+                # 住客回复只展示答案正文，不展示内部卡号。
+                assert cards[card_id]["content"] in reply, (case_id, card_id, reply)
             shown = describe(tickets) if tickets else f"仅答复（{', '.join(item['cards']) or '无引用'}）"
             lines.append(f"{label} {case_id}「{item['text']}」→ {shown}")
     return lines
@@ -107,7 +108,7 @@ def check_missing_room(actors, cards):
         assert len(tickets2) == 1, tickets2
         assert_actions(tickets2, item["actions"])
         assert tickets2[0]["room"] == "102", tickets2[0]["room"]
-        assert "沿用" in reply2, reply2
+        # 续办不再写入住客回复；上面对工单数量/内容/房号的断言已验证沿用生效。
         assert not db.execute("SELECT 1 FROM clarifications").fetchone()
 
         _, reply3, tickets3 = send(db, account, cards, "G241", "102房")
@@ -131,7 +132,7 @@ def check_missing_detail(actors, cards):
         second, reply2, tickets2 = send(db, actors, cards, "G241", detail["text"])
         assert len(tickets2) == 1, tickets2
         assert_actions(tickets2, detail["actions"])
-        assert "沿用" in reply2, reply2
+        # 续办不再写入住客回复；工单数量与内容断言已验证沿用生效。
         assert not db.execute("SELECT 1 FROM clarifications").fetchone()
         assert db.execute("SELECT count(*) FROM tickets").fetchone()[0] == 1
     return (f"「请送那个东西」先追问（{reply1}）；补「送两条浴巾」后只建一张 "

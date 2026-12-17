@@ -214,9 +214,10 @@ async function onSubmitRequest() {
     const key = requestKey.value
     page.value = await submitGuestRequest(key, guestMessage.value.trim())
     const turn = page.value.messages?.find((item) => item.id === key)
-    const created = page.value.tickets.filter((ticket) => !existing.has(ticket.id) && turn?.reply?.includes(ticket.id))
+    // 新增工单即本次受理结果（转人工由 front_ticket 单独标识），不再解析回复文本里的工单号。
+    const created = page.value.tickets.filter((ticket) => !existing.has(ticket.id))
     if (turn?.front_ticket) message.success('已申请转人工，前台工单已登记')
-    else if (created.length) message.success(`已创建 ${created.length} 张服务工单`)
+    else if (created.length) message.success(`已受理 ${created.length} 项服务`)
     guestMessage.value = ''
     requestKey.value = shortId()
   } catch (e) {

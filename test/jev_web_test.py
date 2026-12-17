@@ -30,7 +30,8 @@ def verify(server):
         submit("urgent", message)
         assert tickets("urgent") == [("repair", "maintain", "urgent")]
         code, body = submit("knowledge", "请问早餐时间？")
-        assert code == 200 and "KB001" in body
+        # 住客回复只展示答案正文，不再附内部卡号 KB001。
+        assert code == 200 and "早餐" in body and "7:00" in body
         assert tickets("knowledge") == []
         submit("incomplete", "空调")
         assert tickets("incomplete") == []

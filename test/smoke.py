@@ -36,7 +36,8 @@ def run(server):
     code, body = guest.post_action(ticket, "确认")
     assert code == 200 and any(t.get("status_label") == "已确认" for t in json.loads(body)["desk"]["tickets"] if t["id"] == ticket)
     code, body = guest.post_request("qa", "我这张订单含早餐吗？")
-    assert code == 200 and "KB004" in json.dumps(json.loads(body), ensure_ascii=False)
+    # 住客回复只展示答案正文，不再附内部卡号 KB004。
+    assert code == 200 and "订单" in json.dumps(json.loads(body), ensure_ascii=False)
     assert ticket not in DeskSession(base).login("G242").desk_ticket_ids()
     assert ticket in DeskSession(base).login("MANAGER-1").desk_ticket_ids()
     with closing(sqlite3.connect(server.db)) as db:

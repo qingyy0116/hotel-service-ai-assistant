@@ -39,10 +39,10 @@ def replay(db, actors, cards, case, context, submit=app.submit):
     outcome = db.execute("SELECT outcome FROM requests WHERE id=?",(key,)).fetchone()[0]
     assert ("clarify" if outcome=="destination" else outcome)==case["expected_outcome"],outcome
     if "expected_card_ids" in case:
-        import re
-        assert sorted(re.findall(r"〔(KB\d+) ",result))==sorted(case["expected_card_ids"]),result
+        # 住客回复只展示答案正文，不再附带内部卡号/版本/出处；
+        # 因此改为校验答案正文确实来自预期知识卡（比校验卡号更本质）。
         for k in case["expected_card_ids"]:
-            assert cards[k]["source_path"] in result and cards[k]["version"] in result
+            assert cards[k]["content"] in result, (k, result)
     assert all(fact in result for fact in case.get("reference_facts",[]))
     if case.get("requires_human_notice"): assert "人工" in result or "前台值班" in result
     if case.get("expected_status_event_delta")==0: assert db.execute("SELECT count(*) FROM events").fetchone()[0]==events
@@ -51,7 +51,8 @@ def replay(db, actors, cards, case, context, submit=app.submit):
     if v:=case.get("version_retest"):
         updated={**cards,v["card_id"]:{**cards[v["card_id"]],"version":v["new_version"],"content":v["replacement_content"]}}
         text=submit(db,actors,updated,context["guest_id"],uuid4().hex,case["input"])
-        assert all(word in text for word in v["expected_answer_contains"]+[v["expected_card_version"]])
+        # 版本号不再展示给住客，只校验换卡后答案正文确实更新。
+        assert all(word in text for word in v["expected_answer_contains"])
         assert all(word not in text for word in v["must_not_return"])
         assert db.execute("SELECT count(*) FROM tickets").fetchone()[0]==before
 

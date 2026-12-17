@@ -9,6 +9,19 @@ from backend.service.constants import DEPT
 from backend.service.presentation import record
 from backend.service.tickets import transition
 
+# 住客回复时效文案：与派单提醒阈值一致（普通 10 分钟、紧急 3 分钟）。
+# 只告知住客"多久会有人响应"，不暴露内部编号、工单号、知识卡出处等无关信息。
+RESPONSE_ETA = {"normal": "10分钟", "urgent": "3分钟"}
+
+
+def service_reply(part: str, dept_name: str, priority: str, alert: bool) -> str:
+    """面向住客的服务受理回执：怎么解决 + 谁解决 + 多久响应。"""
+    eta = RESPONSE_ETA.get(priority, RESPONSE_ETA["normal"])
+    if alert:
+        return f"已收到您的「{part}」需求，正在为您协调{dept_name}同事处理，稍后为您确认响应时间。"
+    lead = "加急" if priority == "urgent" else ""
+    return f"已为您安排{dept_name}同事处理「{part}」，{lead}预计{eta}内响应，您可在此查看进度。"
+
 
 def claimed_rooms(text):
     return [first or second for first, second in CLAIMED_ROOM.findall(text)]
@@ -103,7 +116,7 @@ def submit(db, actors, cards, actor, key, message, *, parser=RULE_PARSER, receiv
             current = db.execute("SELECT status FROM tickets WHERE id=?", (action.ticket_id,)).fetchone()
             if current and current[0] == "dispatched" and not wrong_room:
                 transition(db, actors, actor, action.ticket_id, "撤回", part)
-                replies.append("已撤回 " + action.ticket_id)
+                replies.append(f"已为您取消「{part}」服务。")
             else:
                 ambiguous = any(not action.category or kind == action.category for _, kind in context.pending)
                 replies.append("请从下方选择要撤回的工单。" if ambiguous else "已收到，本次不安排服务。")
@@ -111,9 +124,8 @@ def submit(db, actors, cards, actor, key, message, *, parser=RULE_PARSER, receiv
         elif action.kind == "answer_question":
             answer, ids = action.outcome, action.card_ids
             outcomes.append(answer)
-            replies.extend(
-                f"{cards[k]['content']}〔{k} v{cards[k]['version']} · {cards[k]['source_path']}〕" for k in ids
-            )
+            # 住客只需答案本身，不关心内部知识卡编号/版本/出处。
+            replies.extend(cards[k]["content"] for k in ids)
             if answer in ("destination", "no_answer"):
                 replies.append(
                     "您要去机场还是高铁站？" if answer == "destination" else "当前资料无法核实，可联系人工前台。"
@@ -133,13 +145,12 @@ def submit(db, actors, cards, actor, key, message, *, parser=RULE_PARSER, receiv
         else:
             seq += 1
             tid, dept, alert = create_ticket(db, actors, actor, key, seq, room, action, created_at=stamp)
-            replies.append(f"{part}：已登记 {tid}，{DEPT[dept]}。" + ("酒店正在协调。" if alert else ""))
+            replies.append(service_reply(part, DEPT[dept], action.priority, alert))
             if action.priority == "urgent":
-                replies.append("紧急情况请立即联系前台值班人员。")
+                replies.append("如情况紧急，也可直接致电前台值班人员。")
             outcomes.append("ticket")
     ticket_created = "ticket" in outcomes
-    if continued and ticket_created:
-        replies.append("已沿用您上一条需求继续办理。")
+    # 续办是内部处理机制，住客不关心，不再写入回复。
     outcome = next((o for o in outcomes if o != "ticket"), "ticket") if outcomes else "clarify"
     if stay:
         if outcome == "clarify":

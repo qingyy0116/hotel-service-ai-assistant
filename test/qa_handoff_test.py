@@ -86,9 +86,8 @@ class Ctx:
         return [r[0] for r in self.db.execute("SELECT action FROM events WHERE ticket=? ORDER BY seq", (tid,))]
 
     def citation(self, card_id):
-        """按 app.submit 的拼装格式生成期望引用：内容〔编号 v版本 · 源路径〕。"""
-        card = self.cards[card_id]
-        return f"{card['content']}〔{card_id} v{card['version']} · {card['source_path']}〕"
+        """住客回复只展示知识卡正文；编号/版本/出处属于内部信息，不再拼进回复。"""
+        return self.cards[card_id]["content"]
 
 
 CASES = []
@@ -101,14 +100,14 @@ def case(fn):
 
 @case
 def c1_answerable_returns_answer_and_citation(ctx):
-    """资料能回答：答案、卡片编号、版本与源路径均与知识卡一致，且不生成工单。"""
+    """资料能回答：答案正文与知识卡一致，且不生成工单。内部卡号不再展示给住客。"""
     key, page = ctx.ask("机场的班车时间是多少？")
     reply, outcome = ctx.result(key)
     assert outcome == "answered", outcome
     assert "9:00 和 15:00" in reply, reply
     assert ctx.citation("KB016") in reply, reply
     assert not ctx.tickets(key), "纯问答不应生成工单"
-    assert "9:00" in page and "KB016" in page, "应答页应展示答案与引用"
+    assert "9:00" in page, "应答页应展示答案"
 
 
 @case
@@ -128,7 +127,7 @@ def c2_citation_matches_source_document(ctx):
 
 @case
 def c3_high_speed_rail_answered_directly(ctx):
-    """高铁站班车问题直接命中 KB020，答案与引用同源。"""
+    """高铁站班车问题直接命中 KB020，答案正文与知识卡一致。"""
     key, _ = ctx.ask("高铁站的班车时间是多少？")
     reply, outcome = ctx.result(key)
     assert outcome == "answered", outcome
