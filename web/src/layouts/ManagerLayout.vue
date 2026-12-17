@@ -87,7 +87,7 @@ function onMenuClick(info: { key: string | number }) {
 </script>
 
 <template>
-  <a-layout class="mgr-root" :class="{ 'analytics-shell': route.name === 'manager-analytics' }">
+  <a-layout class="mgr-root">
     <a-layout-sider class="mgr-sider" :width="220" theme="dark">
       <div class="sider-brand">星栈酒店 · 管理台</div>
       <a-menu theme="dark" mode="inline" :selected-keys="selectedKeys" @click="onMenuClick">
@@ -193,14 +193,31 @@ function onMenuClick(info: { key: string | number }) {
   padding-top: calc(56px + 24px);
   min-height: 0;
 }
+/* 多端适配：窄屏把侧栏变成顶部横滑菜单，主区占满宽度。
+   此前仅对运营分析页生效，现覆盖全部后台页面。 */
 @media (max-width: 760px) {
-  .analytics-shell {display: block}
-  .analytics-shell .mgr-sider {position: static; width: 100% !important; max-width: none !important; height: auto}
-  .analytics-shell .sider-brand {display: none}
-  .analytics-shell :deep(.ant-menu) {display:flex;overflow-x:auto}
-  .analytics-shell :deep(.ant-menu-item) {flex:1 0 auto;width:auto;padding-inline:10px !important;text-align:center}
-  .analytics-shell.ant-layout-has-sider > .mgr-main {margin-left:0;min-width:0;width:100%}
-  .analytics-shell .mgr-header {position:relative;left:0;gap:8px;padding:0 10px !important}
-  .analytics-shell .mgr-content {padding:16px 10px}
+  .mgr-root { display: block }
+  .mgr-sider {
+    position: static;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto;
+    overflow: visible;
+  }
+  .sider-brand { display: none }
+  .mgr-sider :deep(.ant-menu) { display: flex; overflow-x: auto; border-inline-end: none !important }
+  .mgr-sider :deep(.ant-menu-item) {
+    flex: 1 0 auto;
+    width: auto;
+    padding-inline: 10px !important;
+    text-align: center;
+  }
+  .mgr-main { margin-left: 0; min-width: 0; width: 100% }
+  .mgr-header { position: sticky; left: 0; gap: 8px; padding: 0 10px !important; height: auto; min-height: 52px; line-height: normal; flex-wrap: wrap; padding-block: 8px !important }
+  .hdr-title { font-size: 15px }
+  .mgr-content { padding: 16px 10px; padding-top: 16px }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .mgr-content { padding: 18px 14px; padding-top: calc(56px + 18px) }
 }
 </style>

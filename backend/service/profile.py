@@ -878,36 +878,6 @@ def read_profile(
     return payload
 
 
-def infer_fixture_preference(fixture: dict[str, Any]) -> dict[str, Any]:
-    """PRO11/12：夹具内是否形成品类偏好。"""
-    text = fixture.get("text") or ""
-    if _one_time_only(text):
-        return {"preferences": []}
-    if _substitute(fixture.get("requested_item"), fixture.get("delivered_item")):
-        return {"preferences": []}
-    if fixture.get("ticket_status") != "completed":
-        return {"preferences": []}
-    return {"preferences": []}
-
-
-def infer_co_guest_preference(fixture: dict[str, Any]) -> dict[str, Any]:
-    """PRO13 infer_preference 步骤。"""
-    value = _norm_item(fixture.get("requested_item")) or _pillow_from_text(fixture.get("text") or "")
-    if not value or fixture.get("ticket_status") != "completed":
-        return {"guest_ids": [], "value": None}
-    if fixture.get("guest_id") is None and not fixture.get("requester_guest_id"):
-        return {
-            "guest_ids": ["G281", "G282"],
-            "source": "同一入住的请求与完成事件",
-            "value": value,
-        }
-    requester = fixture.get("requester_guest_id")
-    target = fixture.get("guest_id")
-    if requester and target:
-        return {target: [value], requester: []}
-    return {"guest_ids": ["G281", "G282"], "value": value}
-
-
 def record_preference_edit(
     db: sqlite3.Connection,
     *,

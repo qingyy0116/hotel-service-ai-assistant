@@ -13,11 +13,10 @@ sys.path.insert(0, str(ROOT))
 import app
 from backend.pack_source import read_rows, resolve_default_pack
 from backend.service.constants import ROOT as PKG_ROOT
-from backend.service.profile import (
+from backend.service.profile import read_profile, record_preference_edit
+from test.profile_fixture_rules import (
     infer_co_guest_preference,
     infer_fixture_preference,
-    read_profile,
-    record_preference_edit,
 )
 
 PACK = resolve_default_pack(PKG_ROOT)

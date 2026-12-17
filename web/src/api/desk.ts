@@ -131,10 +131,5 @@ export async function reassignTicket(ticketId: string, dept: string, note: strin
   return mapV1Desk(desk, [])
 }
 
-export const DEPT_OPTIONS = [
-  { value: 'clean', label: '客房' },
-  { value: 'maintain', label: '工程' },
-  { value: 'front', label: '前台' },
-  { value: 'food', label: '餐饮' },
-  { value: 'security', label: '安保' },
-]
+// 部门枚举唯一数据源在 utils/ticketGroups，这里重导出以兼容既有 import 路径。
+export { DEPT_OPTIONS } from '@/utils/ticketGroups'

@@ -150,13 +150,29 @@ export function groupTicketsByRoom<T extends { room: string }>(tickets: T[]): Ti
   })
 }
 
-export const DEPT_GROUP_ORDER = [
-  { key: 'clean', label: '客房' },
-  { key: 'maintain', label: '工程' },
-  { key: 'front', label: '前台' },
-  { key: 'food', label: '餐饮' },
-  { key: 'security', label: '安保' },
+/**
+ * 部门枚举的唯一数据源。部门 code 与后端 backend/service/constants.py 的 DEPT 对齐。
+ * 其他模块的 DEPT_OPTIONS 均从此处派生，避免多处维护导致不一致。
+ */
+export const DEPARTMENTS = [
+  { code: 'clean', label: '客房' },
+  { code: 'maintain', label: '工程' },
+  { code: 'front', label: '前台' },
+  { code: 'food', label: '餐饮' },
+  { code: 'security', label: '安保' },
 ] as const
+
+export type DeptCode = (typeof DEPARTMENTS)[number]['code']
+
+/** a-select / 筛选下拉用的 { value, label } 形态。 */
+export const DEPT_OPTIONS: ReadonlyArray<{ value: DeptCode; label: string }> = DEPARTMENTS.map(
+  (d) => ({ value: d.code, label: d.label }),
+)
+
+/** 部门分组排序用的 { key, label } 形态。 */
+export const DEPT_GROUP_ORDER: ReadonlyArray<{ key: DeptCode; label: string }> = DEPARTMENTS.map(
+  (d) => ({ key: d.code, label: d.label }),
+)
 
 export function groupTicketsByDept<T extends { dept: string; dept_name?: string | null }>(
   tickets: T[],

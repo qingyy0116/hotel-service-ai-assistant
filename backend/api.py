@@ -9,7 +9,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, File, UploadFile, Query, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AwareDatetime, BaseModel, Field
 from starlette.exceptions import HTTPException
@@ -46,6 +47,19 @@ class AnalyticsReportIn(BaseModel):
     snapshot_id: str = Field(min_length=1, max_length=64)
 
 
+class LoginOut(BaseModel):
+    token: str
+    actor: dict
+    portal: str
+    expires_at: str
+
+
+class MeOut(BaseModel):
+    actor: dict
+    portal: str
+    expires_at: str
+
+
 def _mount_frontend(application: FastAPI, dist: Path) -> None:
     """可选：构建产物存在时由后端直接托管 SPA，便于单进程本地验收。
 
@@ -71,6 +85,18 @@ def _mount_frontend(application: FastAPI, dist: Path) -> None:
 def create_app(runtime: Runtime) -> FastAPI:
     application = FastAPI(title="酒店服务工作台")
     application.state.runtime = runtime
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        """把 422 的数组型 detail 统一成前端可读的字符串（前端只解析 string detail）。"""
+        parts: list[str] = []
+        for err in exc.errors():
+            loc = [str(x) for x in err.get("loc", ()) if x != "body"]
+            field = ".".join(loc) or "请求体"
+            msg = err.get("msg") or "参数无效"
+            parts.append(f"{field}: {msg}")
+        detail = "；".join(parts) if parts else "请求参数无效"
+        return JSONResponse(status_code=422, content={"detail": detail})
 
     @application.middleware("http")
     async def normalize_api_prefix(request: Request, call_next):
@@ -140,7 +166,7 @@ def create_app(runtime: Runtime) -> FastAPI:
     # ------------------------------------------------------------------
     # 认证
     # ------------------------------------------------------------------
-    @application.post("/api/v1/auth/login")
+    @application.post("/api/v1/auth/login", response_model=LoginOut)
     def api_login(body: LoginIn, request: Request, response: Response) -> dict:
         check_origin(request, runtime)
         if runtime.db is None:
@@ -174,7 +200,7 @@ def create_app(runtime: Runtime) -> FastAPI:
                 auth.delete_session(db, token)
         clear_session(runtime, token)
 
-    @application.get("/api/v1/auth/me")
+    @application.get("/api/v1/auth/me", response_model=MeOut)
     def api_me(request: Request) -> dict:
         session = runtime.require_session(request)
         return {

@@ -178,3 +178,39 @@ body {
   background: var(--surface);
   min-height: calc(100vh - 56px);
 }
+
+/* 多端适配：避免固定宽度表格撑破窄屏，统一由容器横向滚动。 */
+.ant-table-wrapper,
+.ant-table-body,
+.ant-table-content {
+  max-width: 100%;
+}
+.ant-table-body {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 筛选区在窄屏自动换行，输入控件不溢出容器。 */
+.ant-form,
+.ant-space,
+.ant-btn-group {
+  max-width: 100%;
+}
+.ant-input,
+.ant-select,
+.ant-picker {
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .ant-card {
+    border-radius: 8px;
+  }
+  .ant-card-body {
+    padding: 12px;
+  }
+  .ant-typography h1,
+  .ant-typography h2 {
+    overflow-wrap: anywhere;
+  }
+}

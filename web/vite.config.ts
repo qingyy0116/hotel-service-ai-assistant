@@ -10,6 +10,20 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // 拆分体积较大的第三方库，提升首屏加载与缓存命中率。
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('ant-design-vue') || id.includes('@ant-design/icons-vue')) return 'antd'
+          if (id.includes('vue-router')) return 'router'
+          if (id.includes('/vue/') || id.includes('@vue/')) return 'vue'
+        },
+      },
+    },
+    // 正式版不需要 sourcemap：减小产物体积、避免源码泄露。
+    sourcemap: false,
+    chunkSizeWarningLimit: 800,
   },
   resolve: {
     alias: {

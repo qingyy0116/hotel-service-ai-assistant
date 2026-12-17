@@ -1,5 +1,8 @@
 const PREFIX = import.meta.env.VITE_API_BASE || '/desk/api/v1'
 
+// 部门枚举唯一数据源在 utils/ticketGroups，这里重导出以兼容既有 import 路径。
+export { DEPT_OPTIONS } from '@/utils/ticketGroups'
+
 export type V1Actor = { id: string; name: string; role: string }
 
 export type V1Ticket = {
@@ -120,13 +123,15 @@ async function parseError(res: Response): Promise<string> {
     const data = await res.json()
     if (typeof data?.detail === 'string') return data.detail
   } catch {
+    /* 非 JSON 响应，使用状态码兜底文案 */
   }
   return `请求失败 (${res.status})`
 }
 
 export async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers)
-  if (init?.body && !headers.has('Content-Type')) {
+  // FormData 由浏览器自动补 multipart 边界，不能手动设 Content-Type。
+  if (init?.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
   const token = getSessionToken()
@@ -223,15 +228,6 @@ export async function postReassign(
   return data.desk
 }
 
-export async function deleteSession(): Promise<void> {
-  try {
-    await fetchJson('/auth/logout', { method: 'POST' })
-  } finally {
-    // 无论请求成败都清掉本地 token，避免残留失效会话。
-    clearSessionToken()
-  }
-}
-
 export type GuestProfilePreference = {
   type: string
   value: string
@@ -278,11 +274,3 @@ export async function patchGuestProfile(
     body: JSON.stringify(body),
   })
 }
-
-export const DEPT_OPTIONS = [
-  { value: 'clean', label: '客房' },
-  { value: 'maintain', label: '工程' },
-  { value: 'front', label: '前台' },
-  { value: 'food', label: '餐饮' },
-  { value: 'security', label: '安保' },
-]
