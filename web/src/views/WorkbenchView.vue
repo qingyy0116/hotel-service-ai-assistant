@@ -8,8 +8,6 @@ import { useRouter } from 'vue-router'
 import TicketDetailDrawer from '@/components/manager/TicketDetailDrawer.vue'
 import TicketItemCard from '@/components/workbench/TicketItemCard.vue'
 import { message } from 'ant-design-vue'
-import { AudioOutlined, StopOutlined } from '@ant-design/icons-vue'
-import { useVoiceInput } from '@/composables/useVoiceInput'
 import { useWorkbenchPolling } from '@/composables/useWorkbenchPolling'
 import { useWorkbenchLayout } from '@/composables/useWorkbenchLayout'
 import { buildStatusTabs, filterTicketsByStatus, type StatusFilterKey } from '@/utils/ticketGroups'
@@ -88,45 +86,6 @@ const activeStatusLabel = computed(() => {
   if (ticketStatusFilter.value === 'all') return '全部'
   return ticketStatusTabs.value.find((tab) => tab.key === ticketStatusFilter.value)?.label ?? '当前状态'
 })
-
-// 语音输入
-const {
-  state: voiceState,
-  error: voiceError,
-  supported: voiceSupported,
-  recording: voiceRecording,
-  busy: voiceBusy,
-  timeLabel: voiceTimeLabel,
-  start: startVoice,
-  stop: stopVoice,
-} = useVoiceInput({
-  maxDurationSec: 60,
-  onResult(text) {
-    appendVoiceText(text)
-    message.success('已填入语音识别结果，请确认后发送')
-  },
-  onError(error) {
-    if (error === '语音识别暂未启用') message.warning(error)
-    else message.error(error)
-  },
-})
-
-function appendVoiceText(text: string) {
-  const current = guestMessage.value
-  const separator = current.length > 0 && !/[\s，。！？,.!?]$/.test(current) ? ' ' : ''
-  const next = `${current}${separator}${text}`
-  if (next.length > 1000) {
-    guestMessage.value = next.slice(0, 1000)
-    message.info('已达到 1000 字上限，内容已截断')
-  } else {
-    guestMessage.value = next
-  }
-}
-
-function onVoiceButtonClick() {
-  if (voiceRecording.value) void stopVoice()
-  else void startVoice()
-}
 
 async function refresh() {
   loading.value = true
@@ -325,12 +284,12 @@ watch(() => page.value.lastReply, () => nextTick(measureGuestBlock))
                   <a-button type="link" @click="openDetail(update.id)">{{ update.text }}</a-button>
                 </div>
               </template>
-              <a-badge :dot="unread"><a-button ghost>工单动态</a-button></a-badge>
+              <a-badge :dot="unread"><a-button size="small">工单动态</a-button></a-badge>
             </a-popover>
           </template>
-          <a-button v-if="role === 'guest'" ghost @click="openBill">我的账单</a-button>
-          <a-button ghost @click="logout">退出登录</a-button>
-          <a-button ghost :loading="loading" @click="refresh">刷新</a-button>
+          <a-button v-if="role === 'guest'" size="small" @click="openBill">我的账单</a-button>
+          <a-button size="small" @click="logout">退出登录</a-button>
+          <a-button size="small" :loading="loading" @click="refresh">刷新</a-button>
         </a-space>
       </div>
     </header>
@@ -363,36 +322,6 @@ watch(() => page.value.lastReply, () => nextTick(measureGuestBlock))
               />
               <a-button type="primary" class="send-btn" @click="onSubmitRequest">发送</a-button>
               <span class="send-hint">Enter 发送，Shift + Enter 换行</span>
-              <div class="voice-row">
-                <a-tooltip :title="!voiceSupported ? '当前浏览器或环境不支持语音输入' : undefined">
-                  <a-button
-                    :type="voiceRecording ? 'primary' : 'default'"
-                    :danger="voiceRecording"
-                    :loading="voiceState === 'requesting' || voiceState === 'processing'"
-                    :disabled="loading || voiceBusy || (!voiceSupported && !voiceRecording)"
-                    :aria-pressed="voiceRecording"
-                    aria-label="语音输入"
-                    @click="onVoiceButtonClick"
-                  >
-                    <template #icon>
-                      <StopOutlined v-if="voiceRecording" />
-                      <AudioOutlined v-else />
-                    </template>
-                    {{
-                      voiceRecording
-                        ? `停止录音 ${voiceTimeLabel}`
-                        : voiceState === 'processing'
-                          ? '识别中…'
-                          : '语音输入'
-                    }}
-                  </a-button>
-                </a-tooltip>
-                <span v-if="voiceRecording" class="recording-indicator" aria-hidden="true" />
-                <span v-if="voiceRecording" class="voice-timer">{{ voiceTimeLabel }} / 01:00</span>
-                <a-typography-text v-if="voiceError" type="danger" class="voice-error">
-                  {{ voiceError }}
-                </a-typography-text>
-              </div>
             </a-card>
           </div>
 
@@ -448,12 +377,16 @@ watch(() => page.value.lastReply, () => nextTick(measureGuestBlock))
   padding: 14px 24px;
   min-height: var(--app-topbar-height);
   box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.92) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: var(--navy) !important;
   backdrop-filter: saturate(180%) blur(18px);
   -webkit-backdrop-filter: saturate(180%) blur(18px);
   border-bottom: 1px solid var(--border);
   box-shadow: 0 1px 0 rgba(31, 51, 41, 0.04);
 }
+/* 覆盖全局 .hotel-brand-bar 的深色渐变残留与蓝色光晕 */
+.topbar::before { display: none !important; }
+.topbar time { color: var(--text-muted); font-size: 13px; }
 .bar-inner { max-width: 960px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .bar-title { font-size: 19px; font-weight: 600; color: var(--navy); letter-spacing: 0.02em; }
 .bar-user { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
@@ -521,12 +454,6 @@ watch(() => page.value.lastReply, () => nextTick(measureGuestBlock))
 .ticket-status-tabs :deep(.ant-tabs-content-holder) { display: none; }
 .ticket-status-tabs :deep(.ant-tabs-nav) { margin-bottom: 0; }
 .ticket-status-tabs :deep(.ant-tabs-tab-active) { font-weight: 600; }
-
-.voice-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.recording-indicator { width: 8px; height: 8px; border-radius: 50%; background: #b4553f; animation: voice-pulse 1s ease-in-out infinite; }
-.voice-timer { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.voice-error { font-size: 12px; }
-@keyframes voice-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
 
 /* 多端适配 */
 @media (max-width: 640px) {

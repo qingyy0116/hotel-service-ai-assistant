@@ -54,8 +54,8 @@ onMounted(load)
           </div>
         </div>
         <a-space>
-          <a-button ghost @click="backToWorkbench">返回工作台</a-button>
-          <a-button ghost :loading="loading" @click="load">刷新</a-button>
+          <a-button size="small" @click="backToWorkbench">返回工作台</a-button>
+          <a-button size="small" :loading="loading" @click="load">刷新</a-button>
         </a-space>
       </div>
     </header>
