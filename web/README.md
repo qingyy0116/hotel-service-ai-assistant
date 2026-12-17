@@ -31,7 +31,12 @@
 
 ## 配色
 
-蓝白主题（Cobalt 风）：主色 `#1D4ED8`，中性色 Slate（`#0f172a` / `#f8fafc`）。主题 token 在 `src/theme.ts`，全局样式在 `src/styles/global.css`。
+按入口分为两套主题，`App.vue` 根据路由自动切换，互不干扰：
+
+- **住客端**（`/`、`/login`、`/app/*`）：墨绿 + 暖米白 + 金色点缀的克制风格，主色 `#2F4A3C`、背景 `#F7F5EF`。主题 token 在 `src/guestTheme.ts`，CSS 变量由 `global.css` 的 `.guest-scope` 覆盖，头图在 `src/assets/hero-mountain.webp`。
+- **后台端**（`/admin/*`）：蓝白 Cobalt 主题，主色 `#1D4ED8`。主题 token 在 `src/theme.ts`。
+
+后台登录页 `/admin/login` 保持蓝色极简风格（见 `LoginView.vue` 的 `.login-admin` 样式）。
 
 ## 代理说明
 

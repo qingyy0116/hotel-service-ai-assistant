@@ -27,6 +27,60 @@
   --sky-100: var(--surface-2);
 }
 
+/* 住客端：墨绿 + 暖米白 + 金色点缀（苹果风克制质感）。
+   只覆盖 .guest-scope 内的变量，后台 .admin-scope 不受影响。 */
+.guest-scope {
+  --navy: #1f3329;
+  --navy-mid: #2f4a3c;
+  --primary: #2f4a3c;
+  --primary-hover: #243a2e;
+  --accent-wash: #e8eee7;
+  --surface: #f7f5ef;
+  --surface-2: #f0ede3;
+  --white: #ffffff;
+  --text: #243029;
+  --text-muted: #6f7a70;
+  --border: #e7e3d8;
+  --card-shadow: 0 1px 2px rgba(31, 51, 41, 0.04), 0 8px 28px rgba(31, 51, 41, 0.06);
+  --card-border: #e7e3d8;
+
+  --blue-950: var(--navy);
+  --blue-900: var(--navy-mid);
+  --blue-800: var(--primary);
+  --blue-700: var(--primary);
+  --blue-600: #4f7a5b;
+  --blue-500: #7d9c86;
+  --blue-200: #c9d8ca;
+  --blue-100: var(--accent-wash);
+  --blue-50: var(--surface);
+  --sky-100: var(--surface-2);
+
+  background: var(--surface);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro SC', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+/* 住客端卡片：更大圆角、更柔的阴影 */
+.guest-scope .hotel-card {
+  border-radius: 16px;
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+}
+.guest-scope .hotel-card :deep(.ant-card-head) {
+  border-bottom: 1px solid var(--border);
+}
+
+/* 全局通用：iOS 风格滚动条与点击反馈 */
+.guest-scope ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.guest-scope ::-webkit-scrollbar-thumb {
+  background: rgba(47, 74, 60, 0.25);
+  border-radius: 3px;
+}
+
 html,
 body,
 #app {

@@ -2,8 +2,9 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { LockOutlined, UserOutlined } from '@ant-design/icons-vue'
+import { LockOutlined, UserOutlined, ArrowLeftOutlined } from '@ant-design/icons-vue'
 import { login, type ActorRole, type Portal } from '@/api/auth'
+import heroMountain from '@/assets/hero-mountain.webp'
 
 const props = defineProps<{ portal: Portal }>()
 const route = useRoute()
@@ -19,7 +20,9 @@ const hint = computed(() =>
   props.portal === 'admin' ? '请使用员工或经理账号登录' : '请使用您的在住账号登录',
 )
 const otherPortal = computed(() =>
-  props.portal === 'admin' ? { path: '/login', label: '前往住客登录' } : { path: '/admin/login', label: '前往后台管理登录' },
+  props.portal === 'admin'
+    ? { path: '/login', label: '前往住客登录' }
+    : { path: '/admin/login', label: '员工 / 管理入口' },
 )
 
 function defaultHome(role: ActorRole, portal: Portal): string {
@@ -55,23 +58,18 @@ async function submit() {
 </script>
 
 <template>
-  <div class="page">
-    <header class="hotel-brand-bar hero app-fixed-topbar app-home-hero">
-      <div class="hero-deco" aria-hidden="true">
-        <span class="deco deco-a" />
-        <span class="deco deco-b" />
-        <span class="deco deco-c" />
-      </div>
-      <div class="inner">
+  <div class="page" :class="{ 'login-admin': portal === 'admin' }">
+    <header class="hero">
+      <img v-if="portal === 'guest'" class="hero-img" :src="heroMountain" alt="" aria-hidden="true" />
+      <div class="hero-shade" aria-hidden="true" />
+      <div class="hero-inner">
         <p class="eyebrow">XINGZHAN HOTEL</p>
-        <h1>星栈酒店 · 服务协同平台</h1>
+        <h1>{{ title }}</h1>
       </div>
     </header>
 
-    <main class="content app-home-body">
-      <a-card class="hotel-card login-card" :loading="loading">
-        <div class="login-strip" :class="`login-strip--${portal}`" />
-        <h2 class="login-title">{{ title }}</h2>
+    <main class="content">
+      <div class="login-card hotel-card">
         <p class="login-hint">{{ hint }}</p>
 
         <a-alert
@@ -113,10 +111,12 @@ async function submit() {
         </a-form>
 
         <div class="login-links">
-          <router-link :to="otherPortal.path">{{ otherPortal.label }}</router-link>
+          <router-link :to="otherPortal.path">
+            <ArrowLeftOutlined v-if="portal === 'admin'" /> {{ otherPortal.label }}
+          </router-link>
           <router-link to="/">返回首页</router-link>
         </div>
-      </a-card>
+      </div>
     </main>
   </div>
 </template>
@@ -124,99 +124,67 @@ async function submit() {
 <style scoped>
 .page {
   min-height: 100vh;
+  background: var(--surface);
 }
+
 .hero {
-  padding: 20px 24px 16px;
   position: relative;
+  height: 230px;
+  overflow: hidden;
+  background: #f0ede3;
 }
-.app-home-hero {
-  min-height: auto;
-}
-.app-home-body {
-  padding-top: 120px;
-}
-.hero-deco {
+.hero-img {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 60%;
 }
-.deco {
+.hero-shade {
   position: absolute;
-  border-radius: 16px;
-  opacity: 0.55;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(247,245,239,0.15) 0%, rgba(247,245,239,0.5) 55%, var(--surface) 100%);
 }
-.deco-a {
-  width: 140px;
-  height: 140px;
-  right: 8%;
-  top: 18%;
-  background: rgba(96, 165, 250, 0.35);
-  transform: rotate(12deg);
-}
-.deco-b {
-  width: 220px;
-  height: 72px;
-  right: 14%;
-  bottom: 22%;
-  background: rgba(255, 255, 255, 0.12);
-}
-.deco-c {
-  width: 64px;
-  height: 64px;
-  left: 12%;
-  bottom: 28%;
-  background: rgba(147, 197, 253, 0.4);
-  border-radius: 50%;
-}
-.inner {
-  max-width: 720px;
-  margin: 0 auto;
-}
-.eyebrow {
-  letter-spacing: 0.35em;
-  font-size: 12px;
-  opacity: 0.85;
-  margin: 0 0 8px;
-}
-h1 {
-  margin: 0 0 12px;
-  font-size: 28px;
-  font-weight: 600;
-}
-.content {
-  max-width: 440px;
-  margin: 0 auto 56px;
-  padding: 28px 20px 0;
-}
-.login-card {
-  position: relative;
-  overflow: hidden;
-}
-.login-strip {
+.hero-inner {
   position: absolute;
-  top: 0;
   left: 0;
   right: 0;
-  height: 4px;
-  background: var(--primary, #1d4ed8);
-}
-.login-strip--guest {
-  background: #38bdf8;
-}
-.login-strip--admin {
-  background: #1e3a8a;
-}
-.login-title {
-  margin: 4px 0 4px;
-  font-size: 22px;
-  font-weight: 600;
+  bottom: 20px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0 24px;
   text-align: center;
 }
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--primary);
+  font-weight: 600;
+}
+h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.content {
+  max-width: 440px;
+  margin: -18px auto 48px;
+  padding: 0 20px;
+  position: relative;
+  z-index: 1;
+}
+.login-card {
+  padding: 28px 26px 24px;
+  border-radius: 18px;
+}
 .login-hint {
-  margin: 0 0 20px;
+  margin: 0 0 22px;
   font-size: 13px;
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
   text-align: center;
 }
 .login-error {
@@ -229,7 +197,34 @@ h1 {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 20px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
   font-size: 13px;
+  color: var(--primary);
 }
+
+@media (max-width: 640px) {
+  .hero { height: 200px; }
+  .content { padding: 0 16px; }
+  .login-card { padding: 24px 20px 20px; }
+}
+
+/* 后台登录保持原有蓝色极简风格，不跟随住客端改造 */
+.login-admin .hero {
+  height: auto;
+  padding: 26px 24px 22px;
+  background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 100%);
+}
+.login-admin .hero-shade { display: none; }
+.login-admin .hero-inner {
+  position: static;
+  max-width: 440px;
+  text-align: left;
+}
+.login-admin .eyebrow { color: rgba(255,255,255,0.75); }
+.login-admin h1 { color: #fff; font-size: 24px; }
+.login-admin .content { margin: 28px auto 48px; z-index: 0; }
+.login-admin .login-card { border-radius: 12px; }
+.login-admin .login-links { color: #1d4ed8; }
 </style>

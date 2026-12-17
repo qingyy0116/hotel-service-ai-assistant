@@ -90,12 +90,15 @@ onMounted(load)
   min-height: 100vh;
 }
 .bill-topbar {
-  background: #1d4ed8;
-  color: #fff;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  color: var(--navy);
   padding: 0 24px;
   min-height: var(--app-topbar-height, 72px);
   display: flex;
   align-items: center;
+  border-bottom: 1px solid var(--border);
 }
 .bar-inner {
   width: 100%;
@@ -128,8 +131,8 @@ onMounted(load)
   font-size: 15px;
 }
 .bill-total strong {
-  font-size: 22px;
-  color: #1d4ed8;
+  font-size: 24px;
+  color: var(--primary);
 }
 .bill-tip {
   margin: 12px 0 0;

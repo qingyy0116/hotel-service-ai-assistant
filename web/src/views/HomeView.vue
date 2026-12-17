@@ -1,41 +1,52 @@
 <script setup lang="ts">
-import { ArrowRightOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons-vue'
+import { ArrowRightOutlined, UserOutlined, ToolOutlined } from '@ant-design/icons-vue'
+import heroMountain from '@/assets/hero-mountain.webp'
 </script>
 
 <template>
   <div class="page">
-    <header class="hotel-brand-bar hero app-fixed-topbar app-home-hero">
-      <div class="hero-deco" aria-hidden="true">
-        <span class="deco deco-a" />
-        <span class="deco deco-b" />
-        <span class="deco deco-c" />
-      </div>
-      <div class="inner">
+    <header class="hero">
+      <img class="hero-img" :src="heroMountain" alt="" aria-hidden="true" />
+      <div class="hero-shade" aria-hidden="true" />
+      <div class="hero-inner">
         <p class="eyebrow">XINGZHAN HOTEL</p>
-        <h1>星栈酒店 · 服务协同平台</h1>
-        <p class="hero-sub">请选择入口，使用账号密码登录后继续</p>
+        <h1>星栈酒店</h1>
+        <p class="hero-sub">服务协同平台 · 让每一次入住都更舒心</p>
       </div>
     </header>
 
-    <main class="content app-home-body">
-      <div class="portal-grid">
+    <main class="content">
+      <div class="welcome">
+        <span class="welcome-label">欢迎使用</span>
+        <span class="welcome-sub">请选择入口，登录后继续</span>
+      </div>
+
+      <div class="portal-list">
         <router-link to="/login" class="portal-link">
-          <a-card class="hotel-card portal-card" hoverable>
+          <div class="portal-card hotel-card">
             <div class="portal-icon portal-icon--guest"><UserOutlined /></div>
-            <h2>住客端</h2>
-            <p class="portal-desc">提交服务需求、查看工单进度与本次入住账单</p>
-            <div class="portal-action">住客登录 <ArrowRightOutlined /></div>
-          </a-card>
+            <div class="portal-body">
+              <h2>住客服务</h2>
+              <p>提交服务需求、跟进工单与查看账单</p>
+            </div>
+            <div class="portal-arrow"><ArrowRightOutlined /></div>
+          </div>
         </router-link>
 
         <router-link to="/admin/login" class="portal-link">
-          <a-card class="hotel-card portal-card" hoverable>
-            <div class="portal-icon portal-icon--admin"><SettingOutlined /></div>
-            <h2>后台管理</h2>
-            <p class="portal-desc">工单协调、运营分析与住客画像管理</p>
-            <div class="portal-action">管理员登录 <ArrowRightOutlined /></div>
-          </a-card>
+          <div class="portal-card hotel-card">
+            <div class="portal-icon portal-icon--admin"><ToolOutlined /></div>
+            <div class="portal-body">
+              <h2>员工 / 管理</h2>
+              <p>工单接单、协调处理与运营分析</p>
+            </div>
+            <div class="portal-arrow"><ArrowRightOutlined /></div>
+          </div>
         </router-link>
+      </div>
+
+      <div class="footer-note">
+        <span class="dot" /> 教学演示系统 · 全部数据均为合成数据
       </div>
     </main>
   </div>
@@ -44,126 +55,164 @@ import { ArrowRightOutlined, SettingOutlined, UserOutlined } from '@ant-design/i
 <style scoped>
 .page {
   min-height: 100vh;
+  background: var(--surface);
 }
+
 .hero {
-  padding: 20px 24px 16px;
   position: relative;
+  height: 300px;
+  overflow: hidden;
+  background: #f0ede3;
 }
-.app-home-hero {
-  min-height: auto;
-}
-.app-home-body {
-  padding-top: 120px;
-}
-.hero-deco {
+.hero-img {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 62%;
 }
-.deco {
+.hero-shade {
   position: absolute;
-  border-radius: 16px;
-  opacity: 0.55;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(247, 245, 239, 0.1) 0%,
+    rgba(247, 245, 239, 0.35) 45%,
+    var(--surface) 100%
+  );
 }
-.deco-a {
-  width: 140px;
-  height: 140px;
-  right: 8%;
-  top: 18%;
-  background: rgba(96, 165, 250, 0.35);
-  transform: rotate(12deg);
-}
-.deco-b {
-  width: 220px;
-  height: 72px;
-  right: 14%;
-  bottom: 22%;
-  background: rgba(255, 255, 255, 0.12);
-}
-.deco-c {
-  width: 64px;
-  height: 64px;
-  left: 12%;
-  bottom: 28%;
-  background: rgba(147, 197, 253, 0.4);
-  border-radius: 50%;
-}
-.inner {
+.hero-inner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 26px;
   max-width: 720px;
   margin: 0 auto;
+  padding: 0 24px;
+  text-align: center;
 }
 .eyebrow {
-  letter-spacing: 0.35em;
-  font-size: 12px;
-  opacity: 0.85;
   margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  color: var(--primary);
+  font-weight: 600;
 }
 h1 {
-  margin: 0 0 12px;
-  font-size: 28px;
+  margin: 0 0 8px;
+  font-size: 34px;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--navy);
 }
 .hero-sub {
   margin: 0;
   font-size: 14px;
-  opacity: 0.9;
+  color: var(--text-muted);
 }
+
 .content {
-  max-width: 760px;
-  margin: 0 auto 56px;
-  padding: 28px 20px 0;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 20px 48px;
 }
-.portal-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+.welcome {
+  text-align: center;
+  margin: 8px 0 22px;
+}
+.welcome-label {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+.welcome-sub {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.portal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .portal-link {
   display: block;
   color: inherit;
 }
 .portal-card {
-  height: 100%;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.portal-link:hover .portal-card {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(31, 51, 41, 0.12);
 }
 .portal-icon {
-  width: 56px;
-  height: 56px;
-  margin: 4px auto 16px;
-  border-radius: 50%;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
+  font-size: 24px;
   color: #fff;
 }
 .portal-icon--guest {
-  background: #38bdf8;
+  background: linear-gradient(145deg, #3b5a48, #2f4a3c);
 }
 .portal-icon--admin {
-  background: #1d4ed8;
+  background: linear-gradient(145deg, #b89c62, #9d834e);
 }
-.portal-card h2 {
-  margin: 0 0 8px;
-  font-size: 20px;
+.portal-body {
+  flex: 1;
+  min-width: 0;
+}
+.portal-body h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
   font-weight: 600;
+  color: var(--text);
 }
-.portal-desc {
-  min-height: 44px;
-  margin: 0 0 20px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-muted, #64748b);
+.portal-body p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
 }
-.portal-action {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--primary, #1d4ed8);
+.portal-arrow {
+  flex: 0 0 auto;
+  color: var(--primary);
+  font-size: 15px;
 }
+
+.footer-note {
+  margin-top: 28px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.footer-note .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
 @media (max-width: 640px) {
-  .portal-grid {
-    grid-template-columns: 1fr;
-  }
+  .hero { height: 250px; }
+  h1 { font-size: 29px; }
+  .content { padding: 6px 16px 40px; }
+  .portal-card { padding: 16px; gap: 13px; }
 }
 </style>
