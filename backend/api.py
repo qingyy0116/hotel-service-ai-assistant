@@ -51,13 +51,15 @@ class LoginOut(BaseModel):
     token: str
     actor: dict
     portal: str
-    expires_at: str
+    # 后端 auth.authenticate 返回的是 float 时间戳，须与此一致，
+    # 否则 Pydantic v2 严格校验会抛 500（前端 auth.ts 也声明为 number）。
+    expires_at: float
 
 
 class MeOut(BaseModel):
     actor: dict
     portal: str
-    expires_at: str
+    expires_at: float
 
 
 def _mount_frontend(application: FastAPI, dist: Path) -> None:

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { LockOutlined, UserOutlined, ArrowLeftOutlined } from '@ant-design/icons-vue'
+import { LockOutlined, UserOutlined } from '@ant-design/icons-vue'
 import { login, type ActorRole, type Portal } from '@/api/auth'
 import heroMountain from '@/assets/hero-mountain.webp'
 
@@ -19,12 +19,6 @@ const title = computed(() => (props.portal === 'admin' ? '后台管理登录' : 
 const hint = computed(() =>
   props.portal === 'admin' ? '请使用员工或经理账号登录' : '请使用您的在住账号登录',
 )
-const otherPortal = computed(() =>
-  props.portal === 'admin'
-    ? { path: '/login', label: '前往住客登录' }
-    : { path: '/admin/login', label: '员工 / 管理入口' },
-)
-
 function defaultHome(role: ActorRole, portal: Portal): string {
   if (portal === 'guest') return '/app'
   return role === 'manager' ? '/admin/dashboard' : '/admin/tickets'
@@ -109,13 +103,6 @@ async function submit() {
             登录
           </a-button>
         </a-form>
-
-        <div class="login-links">
-          <router-link :to="otherPortal.path">
-            <ArrowLeftOutlined v-if="portal === 'admin'" /> {{ otherPortal.label }}
-          </router-link>
-          <router-link to="/">返回首页</router-link>
-        </div>
       </div>
     </main>
   </div>
@@ -193,17 +180,6 @@ h1 {
 .login-form {
   margin-top: 8px;
 }
-.login-links {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-  color: var(--primary);
-}
-
 @media (max-width: 640px) {
   .hero { height: 200px; }
   .content { padding: 0 16px; }
@@ -226,5 +202,4 @@ h1 {
 .login-admin h1 { color: #fff; font-size: 24px; }
 .login-admin .content { margin: 28px auto 48px; z-index: 0; }
 .login-admin .login-card { border-radius: 12px; }
-.login-admin .login-links { color: #1d4ed8; }
 </style>
